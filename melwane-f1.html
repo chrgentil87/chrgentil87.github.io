@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Melwane, objectif F1</title>
+<meta name="claude:search" content="Jeu d'aventure en pointer-cliquer dans le style rétro des jeux EGA des années 80 : Melwane, jeune ingénieure rousse, passe de l'équipe Formula Student de son école à la direction technique d'une écurie de Formule 1 championne du monde. 27 scènes en pixel art, jauge de compétences, quiz d'ingénierie, inventaire, ligne de commande texte, aide et sauvegarde.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
+<style>
+/* VOICE : jeu d'aventure EGA de 1988, drôle et bavard, narrateur ironique, une héroïne ingénieure.
+   IDEA : un écran de PC d'époque : barre d'état avec jauge de compétences, fenêtres de texte blanches à double bordure, barre d'icônes.
+   PICTURE : la scène 320×200 en pixel art, agrandie sans lissage, qui occupe tout le haut.
+   COLOUR and TYPE : palette EGA 16 couleurs, fond noir, police VT323.
+   LAYOUT : barre d'état, écran de jeu, actions + inventaire, ligne de commande, boutons Aide / Sauvegarder / Charger. */
+:root{color-scheme:dark;--blue:#0000AA;--gray:#AAAAAA;--dark:#555555;--red:#AA0000}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:#000;color:#fff;font:22px/1.15 "VT323",ui-monospace,monospace;overflow-x:clip}
+.wrap{max-width:1000px;margin:0 auto;padding:10px max(1.5vw,6px) 24px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;color:#000;padding:2px 10px;font-size:clamp(17px,2.5vw,23px)}
+.sk{display:flex;align-items:center;gap:8px}
+.gauge{width:clamp(70px,16vw,160px);height:14px;border:2px solid #000;background:#AAAAAA;position:relative}
+.gauge i{position:absolute;left:0;top:0;bottom:0;background:repeating-linear-gradient(90deg,#00AA00 0 6px,#55FF55 6px 8px);transition:width .6s}
+.stage{position:relative;line-height:0;background:#000;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+canvas#scr{width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+.msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;line-height:1.15;cursor:pointer;z-index:3}
+.box{background:#fff;color:#000;max-width:78%;padding:12px 18px;border:3px solid var(--red);outline:3px solid #fff;box-shadow:0 0 0 6px var(--red),8px 8px 0 6px rgba(0,0,0,.55);font-size:clamp(16px,2.6vw,25px);white-space:pre-line;cursor:pointer}
+.box b{color:var(--blue);font-weight:400}
+.box .hint{display:block;text-align:right;color:var(--dark);font-size:.75em;margin-top:6px}
+.box .opt{display:block;width:100%;text-align:left;margin-top:8px;background:#fff;border:2px solid var(--blue);color:var(--blue);min-height:40px;font-size:inherit;padding:2px 10px}
+.box .opt:hover,.box .opt:focus-visible{background:var(--blue);color:#fff}
+.panel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.1;background:rgba(0,0,170,.86);z-index:4;padding:4%}
+.panel h1{font-weight:400;margin:0;font-size:clamp(36px,8.5vw,88px);color:#FFFF55;text-shadow:4px 4px 0 #AA0000,8px 8px 0 #000}
+.panel h2{font-weight:400;margin:.2em 0 .5em;font-size:clamp(18px,3.4vw,32px);color:#55FFFF}
+.panel p{white-space:pre-line;margin:.2em 0;font-size:clamp(16px,2.7vw,25px);max-width:36em}
+.panel.dead{background:rgba(0,0,0,.86)}
+.panel.dead h1{color:#FF5555;font-size:clamp(32px,7vw,70px)}
+.btns{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:.8em}
+button{font:inherit;cursor:pointer;background:var(--gray);color:#000;border:3px outset #fff;padding:4px 14px;min-height:44px;font-size:clamp(18px,2.6vw,24px)}
+button:active{border-style:inset}
+button:focus-visible{outline:3px solid #FFFF55;outline-offset:2px}
+button.on{background:var(--blue);color:#fff;border-style:inset}
+button.help{background:#FFFF55}
+.tools{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch;background:var(--dark);padding:6px;border-top:2px solid #fff}
+.verbs{display:flex;flex-wrap:wrap;gap:6px}
+.inv{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto;align-items:center;padding-left:8px;border-left:2px solid var(--gray)}
+.inv .lbl{color:var(--gray);font-size:20px}
+.inv button{padding:2px;min-width:48px;display:flex;align-items:center;justify-content:center}
+.inv canvas{width:40px;height:40px;image-rendering:pixelated;display:block}
+.hover{min-height:1.3em;color:#55FFFF;padding:4px 8px;background:#000;font-size:clamp(17px,2.4vw,22px)}
+form.cmd{display:flex;align-items:center;gap:6px;background:#000;border:2px solid var(--dark);padding:2px 8px}
+form.cmd span{color:#FFFF55}
+form.cmd input{flex:1;font:inherit;font-size:max(16px,clamp(18px,2.4vw,24px));background:#000;color:#fff;border:0;outline:0;padding:6px 0;caret-color:#FFFF55}
+.sys{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.sys .tip{color:var(--dark);font-size:18px;margin-left:auto}
+.toast{position:absolute;left:50%;top:8px;transform:translateX(-50%);background:#FFFF55;color:#000;padding:2px 12px;line-height:1.2;font-size:clamp(15px,2.2vw,20px);z-index:5;pointer-events:none}
+@media(max-width:600px){.inv{margin-left:0;border-left:0;padding-left:0}.box{max-width:94%;padding:8px 10px}.sys .tip{display:none}}
+@media(prefers-reduced-motion:reduce){.gauge i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar"><span class="sk">Compétences <span class="gauge"><i id="gauge" style="width:0"></i></span><span id="pct">0 %</span></span><span id="grade">Melwane, objectif F1</span></div>
+  <div class="stage" id="stage">
+    <canvas id="scr" width="320" height="200" aria-label="Écran de jeu"></canvas>
+    <div class="toast" id="toast" hidden></div>
+    <div class="msg" id="msg" hidden><div class="box" id="msgbox"></div></div>
+    <div class="panel" id="title">
+      <h1>Melwane, objectif F1</h1>
+      <h2>De la Formula Student au titre mondial</h2>
+      <p>Un jeu d'aventure à l'ancienne en 7 chapitres et 27 scènes. Aidez Melwane, jeune ingénieure, à gravir les échelons jusqu'à la direction technique d'une écurie championne du monde.</p>
+      <div class="btns"><button id="start">Nouvelle partie</button><button id="resume" hidden>Reprendre la partie</button></div>
+    </div>
+    <div class="panel" id="chap" hidden>
+      <h1 id="chapn"></h1><h2 id="chapt"></h2><p id="chaps"></p>
+      <div class="btns"><button id="chapgo">Continuer</button></div>
+    </div>
+    <div class="panel dead" id="dead" hidden>
+      <h1>Melwane n'est plus</h1>
+      <p id="deadtxt"></p>
+      <div class="btns"><button id="restore">Restaurer</button><button id="restartch">Recommencer le chapitre</button></div>
+    </div>
+    <div class="panel" id="end" hidden>
+      <h1>Championne du monde !</h1>
+      <p id="endtxt"></p>
+      <div class="btns"><button id="again">Rejouer</button></div>
+    </div>
+  </div>
+  <div class="hover" id="hover">&nbsp;</div>
+  <div class="tools">
+    <div class="verbs" id="verbs"></div>
+    <div class="inv" id="inv"><span class="lbl">Inventaire :</span></div>
+  </div>
+  <form class="cmd" id="cmd" autocomplete="off"><span>&gt;</span><input id="cmdin" placeholder="Tapez une commande : regarder voiture, parler à Hugo…" aria-label="Commande texte"></form>
+  <div class="sys"><button id="help" class="help" type="button">Aide</button><button id="save" type="button">Sauvegarder</button><button id="load" type="button">Charger</button><button id="snd" type="button">Son : oui</button><span class="tip">Clic droit : action suivante. Entrée ou clic : fermer un message.</span></div>
+</div>
+<script>
+{
+// ================= Palette EGA et primitives =================
+const P=['#000000','#0000AA','#00AA00','#00AAAA','#AA0000','#AA00AA','#AA5500','#AAAAAA','#555555','#5555FF','#55FF55','#55FFFF','#FF5555','#FF55FF','#FFFF55','#FFFFFF'];
+const SKIN='#FFAA77',RED='#E2581E';
+const C=c=>typeof c==='number'?P[c]:c;
+const R=(g,x,y,w,h,c)=>{g.fillStyle=C(c);g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
+function D(g,x,y,w,h,a,b){R(g,x,y,w,h,b);g.fillStyle=C(a);for(let j=0;j<h;j++)for(let i=(x+y+j)&1;i<w;i+=2)g.fillRect(x+i,y+j,1,1)}
+function poly(g,pts,c){g.fillStyle=C(c);let y0=1e9,y1=-1e9;for(const p of pts){y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}
+  for(let y=Math.floor(y0);y<Math.ceil(y1);y++){const sy=y+.5,xs=[];
+    for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];if((a[1]<=sy&&b[1]>sy)||(b[1]<=sy&&a[1]>sy))xs.push(a[0]+(sy-a[1])/(b[1]-a[1])*(b[0]-a[0]))}
+    xs.sort((m,n)=>m-n);for(let k=0;k+1<xs.length;k+=2){const a=Math.round(xs[k]),b=Math.round(xs[k+1]);if(b>a)g.fillRect(a,y,b-a,1)}}}
+function ell(g,cx,cy,rx,ry,c){g.fillStyle=C(c);for(let y=-Math.round(ry);y<Math.round(ry);y++){const s=(y+.5)/ry,w=rx*Math.sqrt(Math.max(0,1-s*s));const a=Math.round(cx-w),b=Math.round(cx+w);if(b>a)g.fillRect(a,Math.round(cy+y),b-a,1)}}
+const FONT={A:'010101111101101',B:'110101110101110',C:'011100100100011',D:'110101101101110',E:'111100110100111',F:'111100110100100',G:'011100101101011',H:'101101111101101',I:'111010010010111',J:'001001001101010',K:'101101110101101',L:'100100100100111',M:'101111111101101',N:'110101101101101',O:'010101101101010',P:'110101110100100',Q:'010101101110011',R:'110101110101101',S:'011100010001110',T:'111010010010010',U:'101101101101111',V:'101101101101010',W:'101101111111101',X:'101101010101101',Y:'101101010010010',Z:'111001010100111','0':'111101101101111','1':'010110010010111','2':'110001010100111','3':'110001010001110','4':'101101111001001','5':'111100110001110','6':'011100110101010','7':'111001010010010','8':'111101111101111','9':'010101011001110','-':'000000111000000','.':'000000000000010','!':'010010010000010','>':'100010001010100',' ':'000000000000000'};
+function txt(g,s,x,y,c,k=1){g.fillStyle=C(c);for(const ch of s.toUpperCase()){const f=FONT[ch];if(f)for(let i=0;i<15;i++)if(f[i]==='1')g.fillRect(x+(i%3)*k,y+Math.floor(i/3)*k,k,k);x+=4*k}}
+const tw=(s,k=1)=>s.length*4*k-k;
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const val=h=>typeof h==='function'?h():h;
+
+// Monoplace de profil vers la droite ; (x,y) = arrière au sol.
+function car(g,x,y,s,body,acc,o={}){
+  const T=(px,py)=>[x+px*s,y+py*s],PL=(pts,c)=>poly(g,pts.map(p=>T(p[0],p[1])),c);
+  if(o.fs){PL([[0,-30],[16,-30],[16,-26],[0,-26]],acc);PL([[0,-30],[3,-30],[3,-12],[0,-12]],0)}
+  else{PL([[0,-40],[18,-40],[18,-34],[0,-34]],body);PL([[0,-36],[4,-36],[4,-12],[0,-12]],0)}
+  PL([[4,-14],[16,-14],[16,-7],[4,-7]],8);
+  PL([[6,-10],[8,-21],[34,-24],[50,-35],[60,-35],[66,-27],[96,-23],[138,-14],[150,-9],[150,-6],[6,-6]],body);
+  PL([[51,-35],[59,-35],[58,-31],[52,-31]],0);
+  PL([[28,-18],[96,-18],[140,-11],[140,-9],[28,-14]],acc);
+  PL([[66,-27],[90,-24],[89,-22],[66,-24]],0);
+  if(o.driver){const [hx,hy]=T(76,-28);ell(g,hx,hy,Math.max(1.5,4*s),Math.max(1.5,4*s),14);R(g,hx-1,hy-1*s,4*s,2*s,1)}
+  if(o.wheel){const [wx,wy]=T(86,-26);R(g,wx,wy,3*s,2*s,0)}
+  if(!o.fs){PL([[60,-33],[86,-28],[86,-27],[60,-31]],8);PL([[85,-28],[88,-28],[90,-24],[88,-24]],8)}
+  PL([[8,-7],[142,-7],[142,-3],[8,-3]],0);
+  PL([[122,-6],[152,-6],[152,-2],[120,-2]],acc);PL([[148,-12],[152,-12],[152,-2],[148,-2]],body);
+  if(s>.5&&!o.fs)txt(g,'12',...T(40,-26),15,1);
+  if(s>.5&&o.fs)txt(g,'TRT',...T(36,-26),15,1);
+  for(const [cx,cy,r] of [[26,-13,13],[120,-11,11]]){const [a,b]=T(cx,cy);ell(g,a,b,r*s,r*s,0);if(s>.3){ell(g,a,b,r*s*.5,r*s*.5,8);ell(g,a,b,Math.max(1,r*s*.2),Math.max(1,r*s*.2),7);R(g,a-r*s*.75,b,2,1,14)}}
+}
+// Personnage 9×26 px ; (x,y) = pieds.
+function person(g,x,y,o,f,face){
+  const x0=Math.round(x)-4,y0=Math.round(y)-26,L=face<0;
+  const p=(cx,cy,w,h,c)=>R(g,L?x0+8-cx-w+1:x0+cx,y0+cy,w,h,c);
+  const sk=o.skin||SKIN,hr=o.hair,sh=o.shirt;
+  const lg=!o.walking?[2,5]:[[2,5],[1,6],[2,5],[3,4]][f%4];
+  for(const l of lg){p(l,19,2,5,o.pants);p(l,24,3,2,o.shoes||0)}
+  p(2,17,5,2,o.pants);
+  p(1,8,7,9,o.vest||sh);
+  if(o.coat){p(1,8,7,13,15);p(4,8,1,9,sh)}
+  if(o.vest)p(1,13,7,1,15);
+  if(o.tie){p(4,8,2,4,15);p(4,9,1,3,0)}
+  if(o.stripe&&!o.coat&&!o.vest)p(1,12,7,1,o.stripe);
+  const sw=o.walking?[0,1,0,-1][f%4]:0;
+  const arm=o.coat?15:(o.vest||sh);
+  if(o.pose==='cheer'){p(0,2+(f&1),1,7,arm);p(0,1+(f&1),1,1,sk)}else{p(0,8+Math.max(0,sw),1,6,arm);p(0,14+Math.max(0,sw),1,1,sk)}
+  if(o.long)p(1,1,3,11,hr);
+  if(o.pony)p(0,2,2,6,hr);
+  if(o.bun)p(0,0,2,3,hr);
+  if(o.helmet){p(1,-1,7,8,o.helmet);p(5,2,3,2,0)}
+  else{
+    p(2,0,5,7,sk);
+    if(!o.bald){p(2,0,5,2,hr);p(2,2,1,3,hr)}
+    if(o.long)p(6,2,1,1,hr);
+    if(o.cap){p(2,0,5,2,o.cap);p(7,1,2,1,o.cap)}
+    if(o.glasses)p(4,3,3,1,0);else p(5,3,1,1,0);
+    if(o.freckles){p(4,4,1,1,'#D9774A');p(6,4,1,1,'#D9774A')}
+    if(o.beard)p(3,4,4,3,o.beard);
+    if(o.mustache)p(4,5,3,1,o.mustache);
+    if(o.talk&&(f&1))p(5,5,2,1,4);
+    if(o.headset){p(2,-1,5,1,0);p(3,3,1,2,0);p(4,5,2,1,0)}
+  }
+  p(3,7,3,1,sk);
+  if(o.pose==='type'){p(8,10,2,1,arm);p(10,10+(f&1),1,1,sk)}
+  else if(o.pose==='wave'){p(8,4+(f&1),1,5,arm);p(8,3+(f&1),1,1,sk)}
+  else if(o.pose==='cheer'){p(8,2+(f&1),1,7,arm);p(8,1+(f&1),1,1,sk)}
+  else{p(8,8+Math.max(0,-sw),1,6,arm);p(8,14+Math.max(0,-sw),1,1,sk)}
+}
+function flat(g,x,y){R(g,x-7,y-2,15,2,4);R(g,x-3,y-3,5,1,SKIN);R(g,x+3,y-3,4,1,RED);R(g,x-7,y,15,1,0)}
+
+// ================= Décors réutilisables =================
+function room(g,o){
+  R(g,0,0,320,12,o.ceil??8);for(let x=24;x<320;x+=70)R(g,x,4,30,3,o.light??15);
+  R(g,0,12,320,106,o.wall);if(o.band!=null)R(g,0,66,320,4,o.band);
+  R(g,0,100,320,18,o.wall2??o.wall);R(g,0,100,320,1,0);
+  R(g,0,118,320,82,o.floor);
+  const f2=o.floor2??0;
+  if(o.pat==='tiles'){for(let y=118;y<200;y+=10)for(let x=0;x<320;x+=20)if(((x/20)+(y-118)/10)%2)R(g,x,y,20,10,f2)}
+  else if(o.pat==='carpet')D(g,0,118,320,82,f2,o.floor);
+  else if(o.pat==='planks'){for(let y=120;y<200;y+=6){R(g,0,y,320,1,f2);for(let x=(y*7)%40;x<320;x+=40)R(g,x,y,1,6,f2)}}
+  else if(o.pat==='glossy'){D(g,0,118,320,6,f2,o.floor);R(g,40,150,240,1,f2);R(g,80,170,160,1,f2)}
+  else if(o.pat==='hazard'){seed=4;for(let i=0;i<200;i++)R(g,Math.floor(rnd()*320),120+Math.floor(rnd()*80),1,1,f2);for(let x=0;x<320;x+=8){R(g,x,140,4,3,14);R(g,x+4,140,4,3,0)}}
+  else{seed=3;for(let i=0;i<260;i++)R(g,Math.floor(rnd()*320),120+Math.floor(rnd()*80),1,1,rnd()<.5?7:f2)}
+  R(g,0,118,320,2,0);
+}
+function sky(g,o={}){if(o.dark){R(g,0,0,320,o.hz??90,8);D(g,0,14,320,10,7,8)}else{R(g,0,0,320,22,9);D(g,0,22,320,14,9,11);R(g,0,36,320,(o.hz??90)-36,11)}
+  for(const[x,y,w]of[[60,16,18],[78,13,12],[250,11,20],[270,15,12]])ell(g,x,y,w,4,o.dark?7:15)}
+function crowd(g,x,y,w,h,s=5){R(g,x,y,w,h,8);seed=s;for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)if((i+j)&1)R(g,i,j,1,1,[12,14,15,9,13,10,4,1][Math.floor(rnd()*8)])}
+function ground(g,y,c,c2,n=300){R(g,0,y,320,200-y,c);seed=9;for(let i=0;i<n;i++)R(g,Math.floor(rnd()*320),y+1+Math.floor(rnd()*(199-y)),1,1,c2)}
+function banner(g,t,y,bg,fg,k=2){const w=tw(t,k)+14,x=Math.round(160-w/2);R(g,x,y,w,k*5+6,bg);R(g,x,y,w,1,15);R(g,x,y+k*5+5,w,1,0);txt(g,t,x+7,y+3,fg,k)}
+function night(g){g.fillStyle='#000022';for(let y=0;y<200;y++)for(let x=y&1;x<320;x+=2)g.fillRect(x,y,1,1);for(let x=18;x<320;x+=64)R(g,x,5,34,3,14)}
+function rain(g,t){for(let i=0;i<90;i++)R(g,(i*41+t*2)%320,(i*67+t*7)%200,1,3,9)}
+function confetti(g,t){for(let i=0;i<70;i++)R(g,(i*53+Math.round(Math.sin(t/20+i)*6))%320,(i*37+t*(1+i%3))%200,2,2,[12,14,11,10,13,15][i%6])}
+function trackBand(g,y0,y1){ground(g,y0,8,7,300);R(g,0,y0+1,320,1,15);R(g,0,y1-1,320,1,15);R(g,0,y1,320,200-y1,0)}
+function muretBg(g){
+  R(g,0,0,320,16,7);ell(g,60,8,30,4,8);ell(g,230,6,40,4,8);
+  crowd(g,0,16,320,22,6);
+  for(let x=0;x<320;x+=40){R(g,x,38,40,6,[4,1,15,2][x/40%4]);txt(g,['LAPIN','GP','ALDORIA','RACE'][x/40%4],x+4,39,[15,15,4,15][x/40%4],1)}
+  R(g,0,44,320,32,8);seed=2;for(let i=0;i<260;i++)R(g,Math.floor(rnd()*320),45+Math.floor(rnd()*30),1,1,rnd()<.5?7:0);R(g,0,45,320,1,15);R(g,0,74,320,1,15);
+  R(g,0,76,320,20,7);R(g,0,76,320,2,15);R(g,0,94,320,2,0);
+  R(g,0,96,320,104,8);D(g,0,96,320,3,0,8);for(let x=0;x<320;x+=16)R(g,x,170,10,1,15);
+  R(g,84,52,3,76,0);R(g,234,52,3,76,0);R(g,78,48,164,6,4);R(g,78,48,164,1,12);txt(g,'SCUDERIA LAPIN',160-tw('SCUDERIA LAPIN')/2,49,15,1);
+  for(let i=0;i<4;i++){const sx=92+i*36;R(g,sx,60,32,22,0);R(g,sx+1,61,30,20,1);seed=i+3;for(let k=0;k<4;k++)R(g,sx+3,64+k*4,6+Math.floor(rnd()*20),2,[10,14,12,11][(i+k)%4])}
+  R(g,86,84,148,6,7);R(g,86,84,148,1,15);R(g,90,90,4,30,8);R(g,226,90,4,30,8);R(g,80,120,160,6,8);R(g,80,120,160,1,7);
+  for(const sx of[104,150,196]){R(g,sx,100,12,3,0);R(g,sx+5,103,2,17,0)}
+}
+function podiumBg(g,title){sky(g,{hz:40});crowd(g,0,26,320,64,8);R(g,0,22,320,4,7);R(g,0,90,320,8,4);txt(g,title,160-tw(title,1)/2,92,15,1);ground(g,98,7,8,200);R(g,60,104,200,8,1);txt(g,'FORMULE 1',160-tw('FORMULE 1',1)/2,106,15,1)}
+
+// Accessoires : w,h = taille ; d = dessin. Un point chaud qui a "p" prend la taille de l'accessoire.
+const PR={
+door:{w:26,h:52,d:(g,x,y,o)=>{R(g,x-2,y-2,30,54,o.fc??8);R(g,x,y,26,52,o.c??6);R(g,x+3,y+4,20,20,o.c2??'#884400');R(g,x+3,y+28,20,20,o.c2??'#884400');R(g,x+20,y+26,3,2,14);if(o.label){const w=tw(o.label)+4,lx=Math.round(x+13-w/2);R(g,lx,y-12,w,9,15);R(g,lx,y-4,w,1,8);txt(g,o.label,lx+2,y-10,0,1)}}},
+window:{w:50,h:30,d:(g,x,y,o)=>{R(g,x-3,y-3,o.w+6,o.h+6,15);R(g,x,y,o.w,o.h,o.sky??11);ell(g,x+o.w*.3,y+7,8,3,15);if(o.usine){for(let i=0;i<o.w-10;i+=14){R(g,x+3+i,y+o.h-16,12,16,7);R(g,x+3+i,y+o.h-17,12,2,4)}}else R(g,x,y+o.h-8,o.w,8,o.ground??2);R(g,x+o.w/2-1,y,2,o.h,15)}},
+blueprint:{w:32,h:24,d:(g,x,y,o)=>{const c=o.c??1;R(g,x,y,32,24,c);for(let i=4;i<32;i+=4)R(g,x+i,y,1,24,c===4?12:9);for(let j=4;j<24;j+=4)R(g,x,y+j,32,1,c===4?12:9);R(g,x+4,y+14,24,1,15);R(g,x+8,y+9,10,5,15);R(g,x+10,y+10,6,3,c);ell(g,x+8,y+16,3,3,15);ell(g,x+25,y+16,3,3,15);R(g,x,y,2,2,12);R(g,x+30,y,2,2,12)}},
+board:{w:60,h:34,d:(g,x,y,o)=>{R(g,x-2,y-2,o.w+4,o.h+4,7);R(g,x,y,o.w,o.h,o.cork?6:15);seed=o.x+o.y;for(let i=0;i<9;i++){const lx=x+3+Math.floor(rnd()*(o.w-18)),ly=y+3+Math.floor(rnd()*(o.h-10));if(o.cork)R(g,lx,ly,10,8,[15,14,11,10][i%4]);else R(g,lx,ly,6+Math.floor(rnd()*12),1,[1,4,0][i%3])}if(o.t)txt(g,o.t,x+3,y+3,o.cork?15:4,1);R(g,x,y+o.h,o.w,2,8)}},
+desk:{w:46,h:22,d:(g,x,y,o)=>{const c=o.c??6;R(g,x,y,46,4,c);R(g,x,y,46,1,c===6?14:15);R(g,x+2,y+4,3,18,8);R(g,x+41,y+4,3,18,8);R(g,x+26,y+4,15,10,8);R(g,x+31,y+8,5,1,7)}},
+pc:{w:16,h:16,d:(g,x,y,o)=>{R(g,x,y,16,11,8);R(g,x+1,y+1,14,9,o.s??1);seed=x*7+y;for(let i=0;i<3;i++)R(g,x+3,y+3+i*2,3+Math.floor(rnd()*9),1,o.l??11);R(g,x+7,y+11,2,3,8);R(g,x+3,y+14,10,2,7)}},
+shelf:{w:34,h:56,d:(g,x,y)=>{R(g,x,y,34,56,6);for(let j=0;j<4;j++){R(g,x+2,y+2+j*14,30,11,0);seed=x+j+1;let bx=x+3;while(bx<x+29){const w=2+Math.floor(rnd()*3);R(g,bx,y+4+j*14+Math.floor(rnd()*3),w,9-0,[4,1,2,14,5,3,15][Math.floor(rnd()*7)]);bx+=w+1}}}},
+servante:{w:22,h:28,d:(g,x,y,o)=>{const c=o.c??4;R(g,x,y,22,26,c);R(g,x,y,22,1,12);for(let i=0;i<4;i++){R(g,x+2,y+3+i*6,18,5,c===1?9:12);R(g,x+8,y+5+i*6,6,1,0)}R(g,x+2,y+26,3,2,0);R(g,x+17,y+26,3,2,0)}},
+toolboard:{w:60,h:40,d:(g,x,y)=>{R(g,x,y,60,40,6);for(let j=3;j<40;j+=4)for(let i=3;i<60;i+=4)R(g,x+i,y+j,1,1,8);R(g,x+8,y+8,2,20,7);R(g,x+5,y+5,8,3,7);R(g,x+20,y+6,3,8,4);R(g,x+21,y+14,1,10,7);R(g,x+30,y+6,3,8,1);R(g,x+31,y+14,1,10,7);R(g,x+42,y+6,10,4,7);R(g,x+46,y+10,2,18,7)}},
+lockers:{w:66,h:62,d:(g,x,y,o)=>{for(let i=0;i<6;i++){R(g,x+i*11,y,10,62,o.c??9);for(let k=0;k<3;k++)R(g,x+i*11+2,y+5+k*3,6,1,1);R(g,x+i*11+7,y+30,1,5,7);R(g,x+i*11+10,y,1,62,0)}}},
+coffee:{w:20,h:42,d:(g,x,y)=>{R(g,x,y,20,42,4);R(g,x,y,20,1,12);R(g,x+2,y+3,16,9,0);txt(g,'CAFE',x+3,y+5,14,1);R(g,x+3,y+15,9,10,8);for(let i=0;i<4;i++)R(g,x+14,y+15+i*3,3,2,7);R(g,x+5,y+29,10,9,0);R(g,x+8,y+34,4,4,15)}},
+printer:{w:24,h:30,d:(g,x,y)=>{R(g,x+2,y+14,20,16,8);R(g,x+4,y+18,16,1,0);R(g,x,y,24,14,7);R(g,x,y,24,1,15);R(g,x+4,y+3,16,2,0);R(g,x+3,y+9,18,2,15);R(g,x+20,y+6,2,2,S.F.paper?10:12)}},
+cart:{w:28,h:24,d:(g,x,y)=>{R(g,x,y+4,28,3,7);R(g,x,y+15,28,3,7);R(g,x+1,y+4,2,18,8);R(g,x+25,y+4,2,18,8);R(g,x,y+21,4,3,0);R(g,x+24,y+21,4,3,0);R(g,x+4,y+9,20,6,15)}},
+plant:{w:20,h:40,d:(g,x,y)=>{R(g,x+5,y+28,10,12,6);R(g,x+5,y+28,10,2,14);R(g,x+9,y+10,2,18,2);for(const l of[[-10,-2],[10,-2],[-8,6],[8,6],[0,-10]])poly(g,[[x+10,y+12],[x+10+l[0],y+10+l[1]],[x+10+l[0]*.6,y+15+l[1]]],2)}},
+tires:{w:26,h:35,d:(g,x,y,o)=>{for(let i=0;i<5;i++){const yy=y+35-(i+1)*7;R(g,x,yy,26,7,0);R(g,x+1,yy,24,2,val(o.bc)??(i%2?4:1));R(g,x+3,yy+3,1,2,8)}}},
+tunnel:{w:150,h:56,d:(g,x,y)=>{R(g,x+20,y+48,4,8,8);R(g,x+126,y+48,4,8,8);poly(g,[[x+24,y+6],[x+140,y+2],[x+150,y-4],[x+150,y+54],[x+140,y+48],[x+24,y+44]],7);R(g,x+24,y+6,116,3,15);R(g,x+24,y+40,116,4,8);ell(g,x+14,y+25,14,24,8);ell(g,x+14,y+25,11,21,0);
+  R(g,x+60,y+12,44,24,11);R(g,x+60,y+12,44,1,15);car(g,x+66,y+33,.2,4,15);const a=S.F.fan?(tick>>1)%2:0;ell(g,x+14,y+25,3,3,7);if(a){R(g,x+13,y+6,2,38,7);R(g,x+2,y+24,24,2,7)}else{for(let k=-8;k<=8;k++){R(g,x+14+k,y+25+k*2,2,2,7);R(g,x+14+k,y+25-k*2,2,2,7)}}}},
+rig:{w:60,h:66,d:(g,x,y)=>{R(g,x-4,y+60,68,6,8);R(g,x,y,5,60,0);R(g,x+55,y,5,60,0);R(g,x,y,60,7,0);R(g,x+2,y+2,56,1,14);R(g,x+22,y+7,16,20,7);R(g,x+23,y+8,3,18,15);const a=S.F.test?Math.round(Math.sin(tick/3)*3):0;R(g,x+28,y+27,4,9+a,15);R(g,x+16,y+36+a,28,4,8);R(g,x+22,y+40+a,16,10,4);R(g,x+14,y+52,32,8,8);for(let i=0;i<60;i+=8){R(g,x+i,y+60,4,2,14)}}},
+console:{w:30,h:30,d:(g,x,y)=>{R(g,x+3,y+12,24,18,8);poly(g,[[x,y+12],[x+30,y+12],[x+26,y],[x+4,y]],7);R(g,x+6,y+3,8,5,1);R(g,x+7,y+5,6,1,10);R(g,x+16,y+4,2,2,10);R(g,x+19,y+4,2,2,14);ell(g,x+23,y+8,3,2,12);R(g,x+6,y+16,18,2,0)}},
+autoclave:{w:120,h:64,d:(g,x,y)=>{R(g,x+6,y+58,100,6,8);R(g,x+10,y+4,96,54,7);R(g,x+10,y+4,96,4,15);R(g,x+10,y+50,96,8,8);for(let i=20;i<100;i+=20)R(g,x+10+i,y+4,1,54,8);ell(g,x+108,y+31,12,29,8);ell(g,x+108,y+31,9,25,7);R(g,x+104,y+29,9,4,0);R(g,x+107,y+26,3,10,0);R(g,x+20,y+12,26,10,0);txt(g,'135',x+23,y+15,10,1);R(g,x+40,y+14,4,4,S.F.cuisson&&!S.F.chassis&&(tick>>4)%2?12:8)}},
+sim:{w:90,h:56,d:(g,x,y)=>{R(g,x,y,90,32,0);R(g,x+3,y+3,84,26,9);poly(g,[[x+42,y+12],[x+48,y+12],[x+84,y+29],[x+6,y+29]],8);R(g,x+3,y+12,84,1,2);const k=(tick>>1)%8;for(let j=0;j<4;j++){const yy=y+13+j*4+k/2;if(yy<y+29)R(g,x+44-j*2,yy,2,2,15)}R(g,x+30,y+42,40,14,8);R(g,x+26,y+54,48,2,0);poly(g,[[x+20,y+44],[x+66,y+38],[x+74,y+44],[x+20,y+48]],4);ell(g,x+62,y+37,5,5,14);R(g,x+62,y+35,5,2,1)}},
+table:{w:160,h:24,d:(g,x,y,o)=>{R(g,x,y,o.w,5,6);R(g,x,y,o.w,1,14);R(g,x+4,y+5,o.w-8,19,'#663300')}},
+reception:{w:70,h:30,d:(g,x,y)=>{R(g,x-2,y,74,3,7);R(g,x,y+3,70,27,15);R(g,x,y+14,70,3,4);txt(g,'ACCUEIL',x+21,y+20,4,1)}},
+cabinet:{w:36,h:52,d:(g,x,y,o)=>{R(g,x,y,36,52,8);R(g,x+2,y+2,32,46,11);R(g,x+2,y+24,32,1,7);R(g,x+15,y+14,6,8,14);R(g,x+17,y+22,2,2,6);for(let i=1;i<(o.n||1);i++)R(g,x+2+i*7,y+38,5,8,14);R(g,x+4,y+3,1,20,15)}},
+tent:{w:200,h:70,d:(g,x,y,o)=>{const c=o.c??1,w=o.w,dk=c===15?7:c===1?9:c;poly(g,[[x+10,y],[x+w-10,y],[x+w,y+14],[x,y+14]],c);R(g,x,y+14,w,7,dk);for(let i=0;i<w;i+=10)ell(g,x+i+5,y+21,5,2,dk);R(g,x+2,y+21,2,o.h-21,7);R(g,x+w-4,y+21,2,o.h-21,7);if(o.label)txt(g,o.label,x+w/2-tw(o.label)/2,y+15,o.lc??15,1)}},
+tilt:{w:80,h:20,d:(g,x,y)=>{poly(g,[[x,y+12],[x+80,y],[x+80,y+4],[x,y+16]],7);poly(g,[[x,y+12],[x+80,y],[x+80,y+1],[x,y+13]],15);R(g,x+36,y+8,8,12,8);R(g,x+20,y+18,40,2,0)}},
+podium:{w:132,h:48,d:(g,x,y)=>{R(g,x+44,y,44,48,1);R(g,x+44,y,44,2,9);txt(g,'1',x+62,y+14,14,3);R(g,x,y+16,44,32,1);R(g,x,y+16,44,2,9);txt(g,'2',x+19,y+26,15,3);R(g,x+88,y+26,44,22,1);R(g,x+88,y+26,44,2,9);txt(g,'3',x+107,y+31,6,3);R(g,x,y+46,132,2,8);R(g,x+44,y,1,48,8);R(g,x+88,y+26,1,22,8)}},
+screens:{w:150,h:50,d:(g,x,y,o)=>{R(g,x,y,o.w,o.h,0);const cw=(o.w-8)/3,ch=(o.h-6)/2;for(let j=0;j<2;j++)for(let i=0;i<3;i++){const sx=Math.round(x+2+i*(cw+2)),sy=Math.round(y+2+j*(ch+2));R(g,sx,sy,cw,ch,1);seed=i*5+j*3+1;let py=sy+ch/2;for(let k=0;k<cw-2;k++){py+=i===0&&j===0?.25:Math.round((rnd()-.5)*3);py=Math.max(sy+2,Math.min(sy+ch-3,py));R(g,sx+1+k,py,1,1,[12,14,10,11,13,15][(i+j*3)%6])}}}},
+screen:{w:100,h:44,d:(g,x,y,o)=>{R(g,x-2,y-2,o.w+4,o.h+4,0);R(g,x,y,o.w,o.h,15);txt(g,o.t||'LR-12',x+6,y+5,4,2);car(g,x+20,y+o.h-4,.4,4,14)}},
+generator:{w:24,h:18,d:(g,x,y)=>{R(g,x,y,24,18,14);R(g,x,y,24,1,15);for(let i=0;i<4;i++)R(g,x+3,y+4+i*3,12,1,6);R(g,x+18,y+4,4,4,S.F.tyres?10:12);R(g,x+2,y+18,4,2,0);R(g,x+18,y+18,4,2,0);if(S.F.tyres)R(g,x-60,y+16,60,1,14)}},
+car:{w:o=>Math.round(152*(o.s??.7)),h:o=>Math.round(40*(o.s??.7)),d:(g,x,y,o)=>{const s=o.s??.7;car(g,x,y+40*s,s,o.c??4,o.a??14,{fs:o.fs,driver:val(o.driver),wheel:val(o.wheel)})}},
+it:{w:16,h:16,d:(g,x,y,o)=>{g.save();g.translate(x,y);ITEMS[o.it].icon(g);g.restore()}}
+};
+
+// ================= Objets =================
+const doc=(c,m)=>k=>{R(k,3,1,10,14,15);R(k,3,1,10,3,c);for(let i=0;i<3;i++)R(k,5,6+i*2,6,1,8);R(k,13,2,1,14,8);R(k,4,15,10,1,8);if(m)m(k)};
+const ITEMS={
+  plan:{name:'plan du châssis',syn:['plan','chassis','schema'],look:"Le plan du châssis tubulaire de la TRT-04. Vous l'avez dessiné vous-même à 3 h du matin, ce qui explique le petit chat dans le coin.",icon:k=>{R(k,1,3,14,10,1);R(k,2,8,12,1,15);R(k,4,5,5,3,15);R(k,3,9,2,2,15);R(k,11,9,2,2,15);R(k,1,3,14,1,9)}},
+  allen:{name:'clé Allen',syn:['allen','cle','clef','six pans'],look:"Une clé Allen de 6. L'outil le plus perdu de l'histoire de la mécanique.",icon:k=>{R(k,3,3,3,11,7);R(k,3,11,10,3,7);R(k,4,3,1,11,15)}},
+  ramette:{name:'ramette de papier',syn:['ramette','papier','feuilles'],look:"Cinq cents feuilles blanches. Assez pour imprimer un dossier de conception et ses annexes.",icon:k=>{R(k,2,5,12,7,15);R(k,2,8,12,2,9);R(k,2,12,12,1,7)}},
+  rapport:{name:'rapport aéro',syn:['rapport','aero','aerodynamique'],look:"Le rapport aérodynamique d'Inès : soixante pages de courbes et deux pages de remerciements.",icon:doc(2)},
+  freins:{name:'note de calcul des freins',syn:['note','calcul','freins','frein'],look:"La note de calcul des freins, signée par le professeur Garnier. Sa signature ressemble à un ressort.",icon:doc(4,k=>R(k,8,12,4,1,1))},
+  dossier:{name:'dossier de conception',syn:['dossier','conception'],look:"Le dossier de conception de la TRT-04, complet : 112 pages qui sentent encore l'encre chaude.",icon:k=>{R(k,2,2,12,13,1);R(k,2,2,2,13,9);R(k,5,5,7,4,15);txt(k,'TRT',5,10,14,1)}},
+  cle10:{name:'clé de 10',syn:['cle','clef','dix','10'],look:"Une clé plate de 10. Si vous perdez celle-là, personne ne vous le pardonnera.",icon:k=>{R(k,3,7,10,2,7);ell(k,3,8,3,3,7);R(k,1,7,3,2,0);ell(k,13,8,2,2,7)}},
+  gants:{name:'gants thermiques',syn:['gants','gant'],look:"Des gants thermiques, pour toucher ce qui brûle sans hurler.",icon:k=>{R(k,2,6,5,8,6);R(k,2,3,1,4,6);R(k,4,2,1,5,6);R(k,6,3,1,4,6);R(k,9,6,5,8,6);R(k,9,3,1,4,6);R(k,11,2,1,5,6);R(k,13,3,1,4,6);R(k,2,12,5,2,14);R(k,9,12,5,2,14)}},
+  lettre:{name:'lettre de stage',syn:['lettre','stage','convocation','enveloppe'],look:"Une lettre de la Scuderia Lapin : « Melwane est attendue lundi au bureau d'études ». Vous l'avez relue 47 fois.",icon:k=>{R(k,1,4,14,9,15);poly(k,[[1,4],[15,4],[8,9]],7);ell(k,8,9,2,2,4)}},
+  badge:{name:'badge',syn:['badge','carte'],look:"Votre badge : « MELWANE — STAGIAIRE ». La photo est ratée, mais le badge ouvre les portes.",icon:k=>{R(k,3,2,10,13,15);R(k,3,2,10,3,4);R(k,5,7,4,5,RED);R(k,10,8,2,1,0);R(k,10,10,2,1,0)}},
+  clepupitre:{name:'clé du pupitre',syn:['cle','clef'],look:"Une petite clé dorée avec une étiquette : « PUPITRE BANC 2 ».",icon:k=>{ell(k,5,6,3,3,14);R(k,4,5,2,2,0);R(k,7,6,7,2,14);R(k,11,8,1,2,14);R(k,13,8,1,2,14)}},
+  courbe:{name:'courbe de fatigue',syn:['courbe','fatigue','essai'],look:"La courbe de fatigue du support d'aileron : la fissure part toujours de l'angle vif, à la base.",icon:doc(1,k=>{for(let i=0;i<7;i++)R(k,5+i,13-Math.floor(i*i/8),1,1,4)})},
+  mesures:{name:'mesures de soufflerie',syn:['mesures','mesure','donnees'],look:"Les mesures de charge sur le support d'aileron arrière : 600 kg à 250 km/h. Il souffre, le pauvre.",icon:doc(3)},
+  cafe:{name:'thermos de café',syn:['cafe','thermos'],look:"Un thermos de café noir, très serré. Gianni l'appelle « le carburant des mécanos ».",alone:"Vous buvez une gorgée. Votre cœur monte à 15 000 tours/minute. Vous gardez le reste pour quelqu'un qui en a plus besoin que vous.",icon:k=>{R(k,5,3,6,2,4);R(k,5,5,6,10,7);R(k,6,5,1,10,15);R(k,5,9,6,1,4);R(k,11,7,2,4,8)}},
+  casque:{name:'casque radio',syn:['casque','radio','micro'],look:"Un casque radio avec micro. La molette des fréquences tourne un peu trop facilement.",alone:"Vous écoutez la fréquence de l'équipe. Beaucoup de bruit, rien d'utile ici.",icon:k=>{R(k,4,3,8,1,0);R(k,3,4,1,6,0);R(k,12,4,1,6,0);R(k,1,8,4,5,4);R(k,11,8,4,5,4);R(k,12,13,1,1,0);R(k,8,14,5,1,8)}},
+  pass:{name:'pass voie des stands',syn:['pass','carte'],look:"Un pass d'accès à la voie des stands. Le nom a été gratté, mais il bipera quand même.",icon:k=>{R(k,6,0,1,6,1);R(k,9,0,1,6,1);R(k,4,6,8,9,15);R(k,4,6,8,2,9);R(k,5,10,3,3,8);R(k,9,10,2,1,0);R(k,9,12,2,1,0)}},
+  volant:{name:'volant',syn:['volant'],look:"Le volant de Rico : 25 boutons, 6 molettes, un écran couleur. Il coûte plus cher que votre studio.",icon:k=>{R(k,1,4,14,8,0);R(k,0,6,2,6,0);R(k,14,6,2,6,0);R(k,5,5,6,3,3);R(k,3,9,1,1,12);R(k,12,9,1,1,10);R(k,5,10,1,1,14);R(k,10,10,1,1,9)}},
+  rallonge:{name:'rallonge électrique',syn:['rallonge','cable','enrouleur'],look:"Un enrouleur de 25 mètres. Dans un camion de F1, il y a toujours une rallonge qui traîne.",icon:k=>{ell(k,8,8,6,6,14);ell(k,8,8,2,2,0);R(k,13,12,3,1,0);R(k,15,11,1,3,0)}},
+  coupe:{name:'coupe',syn:['coupe','trophee','trofee'],look:"Une coupe dorée.",icon:k=>{R(k,4,2,8,6,14);R(k,2,3,2,3,14);R(k,12,3,2,3,14);R(k,5,3,1,4,15);R(k,7,8,2,4,14);R(k,4,12,8,3,6)}},
+  reglement:{name:'règlement technique',syn:['reglement','fia','livre'],look:"Le nouveau règlement technique : 214 pages. Effet de sol de retour, ailerons simplifiés. Une révolution.",icon:k=>{R(k,3,2,10,13,4);R(k,3,2,2,13,12);R(k,6,5,6,2,15);R(k,6,9,6,1,15)}},
+  planlr12:{name:'plan de la LR-12',syn:['plan','lr12','lr','drapage'],look:"Le plan de drapage du châssis de la LR-12 : chaque couche de carbone, chaque orientation. Votre bébé.",icon:k=>{R(k,1,3,14,10,4);R(k,2,8,12,1,15);R(k,4,5,5,3,15);R(k,3,9,2,2,15);R(k,11,9,2,2,15);R(k,1,3,14,1,12)}},
+  mouchard:{name:'mouchard',syn:['mouchard','boitier','gps','espion'],look:"Un petit boîtier GPS aimanté, avec une LED rouge. Gravé dessous : « PROPRIÉTÉ VORTEX ». Pas très discret.",icon:k=>{R(k,3,5,10,7,0);R(k,4,6,8,5,8);ell(k,10,8,1,1,12);R(k,5,12,2,2,7)}},
+  ventilo:{name:'ventilateur',syn:['ventilateur','ventilo','souffleur'],look:"Un gros ventilateur de refroidissement sur roulettes.",icon:k=>{ell(k,8,7,7,7,7);ell(k,8,7,5,5,0);R(k,7,2,2,10,8);R(k,3,6,10,2,8);R(k,6,14,4,2,8)}}
+};
+
+// ================= Personnages =================
+const LK={
+  hugo:{hair:6,shirt:9,stripe:15,pants:1},
+  ines:{hair:0,bun:1,coat:1,shirt:5,pants:8,glasses:1,skin:'#C68642'},
+  garnier:{hair:7,beard:7,glasses:1,shirt:6,pants:8},
+  lea:{hair:14,pony:1,shirt:9,stripe:15,pants:9},
+  martha:{hair:8,bun:1,vest:14,shirt:8,pants:0,skin:'#8D5524'},
+  lind:{hair:14,bun:1,shirt:5,pants:0,glasses:1},
+  juge2:{hair:0,shirt:1,pants:8,beard:0,skin:'#C68642'},
+  juge3:{bald:1,shirt:2,pants:8,glasses:1},
+  gianni:{hair:7,shirt:15,stripe:4,pants:8,glasses:1,headset:1},
+  clara:{hair:0,long:1,shirt:4,stripe:15,pants:0,skin:'#8D5524'},
+  sophie:{hair:0,shirt:15,stripe:4,pants:0,glasses:1,skin:'#F1C27D'},
+  karim:{hair:0,beard:0,shirt:8,stripe:14,pants:1,skin:'#C68642'},
+  yuki:{hair:0,bun:1,shirt:4,stripe:15,pants:0,skin:'#F1C27D',headset:1},
+  bruno:{bald:1,shirt:0,pants:0,tie:1,glasses:1,skin:'#CC8855'},
+  otto:{hair:14,shirt:1,pants:1,stripe:11,mustache:6},
+  rico:{hair:0,shirt:4,stripe:14,pants:4,skin:'#D9A066'},
+  paolo:{hair:6,headset:1,shirt:4,stripe:15,pants:0,glasses:1},
+  marco:{hair:0,cap:4,shirt:4,stripe:15,pants:4,mustache:0},
+  duval:{hair:7,shirt:1,stripe:9,pants:1,glasses:1},
+  nadia:{hair:15,cap:15,shirt:15,pants:15,skin:'#C68642'},
+  tom:{hair:14,shirt:4,stripe:15,pants:0},
+  kramer:{hair:7,shirt:0,tie:1,pants:0,mustache:7},
+  spons:{hair:6,shirt:8,tie:1,pants:8},
+  vx:{hair:0,shirt:0,stripe:11,pants:0,skin:'#D9A066'},
+  gr:{hair:6,shirt:2,stripe:15,pants:2}
+};
+const A=(k,x,y,face=1,ex={})=>({x,y,face,f:0,o:{...LK[k],...ex}});
+const hero={x:150,y:180,tx:150,ty:180,moving:false,face:1,f:0,dead:false,o:{}};
+const gianni=A('gianni',56,152,1,{pose:'type'}),bruno=A('bruno',236,149,-1),otto=A('otto',188,134,-1);
+
+// ================= Script =================
+let S,checkpoint=null,chapSnap=null,verb='walk',item=null,tick=0,started=false;
+let carX=100,carV=0,cars=[],killer=null,capFly=null,flash=0;
+let Q=[],cut=false,msgOpen=false,choiceOpen=false;
+const say=t=>({t:'say',text:t}),walk=(x,y,free)=>({t:'walk',x,y,free}),act=f=>({t:'do',f}),wait=n=>({t:'wait',n}),until=f=>({t:'until',f});
+const steps=r=>r==null||r===''?[]:typeof r==='string'?[say(r)]:Array.isArray(r)?r.flatMap(steps):[r];
+const has=i=>S.inv.includes(i);
+function quiz(q,opts,ok){return{t:'choice',q,opts,ok}}
+function got(i,t){return[act(()=>{addItem(i);skill(i)}),t]}
+
+// Barème de la jauge de compétences
+const AW={plan:2,allen:1,ramette:1,fan:3,rapport:3,freins:3,paper:1,dossier:2,ch1:2,cle10:1,gants:1,bias:3,scrut:2,design:4,bag:3,lettre:2,
+  badge:2,clepupitre:1,test:3,courbe:1,cable:3,mesures:1,support:4,cafe:1,casque:1,bruno:3,pass:1,radio:3,volant:3,fin:3,
+  diag:4,rallonge:1,tyres:3,strat:5,coupe5:2,reglement:1,concept:4,planlr12:1,cuisson:3,chassis:1,setup:4,budget:4,
+  mouchard:3,otto7:2,ventilo:1,cool:3,final:6,titre:3};
+const TOTAL=Object.values(AW).reduce((a,b)=>a+b,0);
+function skill(k){S.F[k]=1;if(S.done[k]||!AW[k])return;S.done[k]=1;S.skill+=AW[k];updBar();beep([[523,.07],[659,.07],[784,.07],[1047,.14]]);toast(`Compétences +${Math.round(AW[k]/TOTAL*100)||1} %`)}
+function pct(){return Math.min(100,Math.round(S.skill/TOTAL*100))}
+function updBar(){$('gauge').style.width=pct()+'%';$('pct').textContent=pct()+' %';$('grade').textContent=S.ch?CH[S.ch].g:'Melwane, objectif F1'}
+
+// ================= Scènes =================
+const exitTo=(sc,x,y,tx,ty)=>act(()=>go(sc,x,y,tx,ty));
+const EL=(name,syn,to,side,extra={})=>({name,syn,rect:side<0?[0,96,12,100]:[308,96,12,100],at:[side<0?8:312,170],exit:to,...extra});
+const DOOR=(x,label,to,extra={})=>({p:'door',x,y:78,label,name:'porte '+label.toLowerCase(),syn:['porte',...label.toLowerCase().split(' ')],at:[x+13,150],exit:to,...extra});
+
+function trackDeath(ty){return[act(()=>{checkpoint=snap()}),"Vous enjambez le muret pour voir la piste de plus près.",act(()=>{hero.face=-1;hero.y=ty+20}),wait(20),act(()=>{hero.y=ty}),wait(25),act(()=>{killer={x:-60,y:ty+1};vroom(.8)}),
+  until(()=>killer.x+36>=hero.x-4),act(()=>{hero.dead=true;capFly={x:hero.x-2,y:hero.y-27,v:-3};beep([[90,.25]],'sawtooth',.08)}),wait(70),
+  act(()=>die("Une monoplace lancée à 310 km/h vous a transformée en décalcomanie. Drapeau rouge. Votre carrière s'arrête ici, au bord de la piste.\nConseil : la piste, c'est pour les voitures."))]}
+
+const SCENES={
+// ---------------- Chapitre 1 : l'école ----------------
+atelier:{walk:[10,148,300,47],desc:"L'atelier de l'équipe TRT, au sous-sol de l'école d'ingénieurs. Odeur de soudure, de pizza froide et d'ambition.",
+  bg:g=>{room(g,{wall:3,wall2:8,floor:8,band:11});banner(g,'TRT FORMULA STUDENT',17,1,15)},
+  hs:[
+    {p:'window',x:16,y:38,w:52,h:26,name:'soupirail',syn:['fenetre','soupirail'],look:"Un soupirail. On y voit passer les chaussures des étudiants en retard."},
+    {p:'blueprint',x:94,y:40,dyn:1,vis:()=>!S.F.plan,name:'plan du châssis',syn:['plan','chassis','schema'],look:"Le plan du châssis de la TRT-04, punaisé au mur. C'est le premier document du dossier !",take:()=>got('plan',"Vous décrochez le plan du châssis. Document n°1 sur 3 !")},
+    {p:'toolboard',x:200,y:38,name:'panneau à outils',syn:['panneau','outils'],look:"Le panneau à outils de l'équipe. Une silhouette dessinée au feutre indique où devrait être chaque outil. La moitié des silhouettes sont vides."},
+    {p:'car',x:110,y:104,s:.6,fs:1,c:1,a:15,name:'TRT-04',syn:['voiture','monoplace','trt','trt04','auto','proto'],look:"La TRT-04 : 210 kilos, moteur électrique, 0 à 100 km/h en 3 secondes. Construite à la main par vingt étudiants. Votre fierté.",take:"Vous ne la soulèverez pas seule. Même si elle ne pèse que 210 kilos."},
+    {p:'servante',x:236,y:102,name:'servante',syn:['servante','tiroir','tiroirs','caisse'],look:"La servante à outils rouge. Les tiroirs grincent comme une porte de château hanté.",take:()=>S.F.allen?"Il ne reste que des vis orphelines et un bonbon à la menthe.":got('allen',"Vous fouillez les tiroirs et prenez une clé Allen de 6. Ça peut toujours servir."),use:()=>SCENES.atelier.hs[4].take()},
+    DOOR(286,'COULOIR',['couloir',97,140,97,158],{cond:()=>!S.F.m1&&"Hugo : Attends, Melwane ! Avant de filer, écoute-moi, c'est urgent !"}),
+    {actor:A('hugo',70,146,1),name:'Hugo',syn:['hugo','coequipier','garcon','homme'],look:"Hugo, chef mécanique de TRT. Génial avec une clé à molette, nul avec un agenda.",
+      talk:()=>{if(has('dossier'))return finCh1();if(!S.F.m1)return[act(()=>skill('m1')),"Hugo : Melwane ! Le dossier de conception doit partir ce soir avant minuit, sinon on est éliminés de la compétition !","Hugo : Il manque trois documents : le plan du châssis, le rapport aéro d'Inès et la note de calcul des freins du professeur Garnier.","Hugo : Toi qui es responsable technique… tu peux réunir tout ça ? Moi, je dois finir de souder l'échappement. Enfin, le support de batterie."];
+        const m=['plan','rapport','freins'].filter(i=>!S.F[i]).map(i=>ITEMS[i].name);return m.length?"Hugo : Il manque encore : "+m.join(', ')+".":"Hugo : Tu as tout ? Alors imprime le dossier, en salle info !"},
+      items:{dossier:()=>finCh1()}}
+  ]},
+couloir:{walk:[10,148,300,47],desc:"Le couloir du bâtiment de mécanique. Des casiers cabossés, une machine à café capricieuse et des affiches de soirées étudiantes.",
+  bg:g=>room(g,{wall:7,wall2:9,floor:7,floor2:8,pat:'tiles',band:9}),
+  hs:[
+    {p:'lockers',x:8,y:64,name:'casiers',syn:['casier','casiers'],look:"Les casiers des étudiants. Celui de Hugo est entrouvert et il en sort une chaussette.",take:"Vous ouvrez le casier de Hugo. Il contient… une deuxième chaussette. Vous refermez."},
+    DOOR(84,'ATELIER',['atelier',299,140,284,158]),
+    DOOR(142,'LABO AERO',['labo',27,140,40,158]),
+    {p:'board',cork:1,x:180,y:40,w:56,h:34,name:"panneau d'affichage",syn:['panneau','affiche','affichage'],look:"Une affiche : « FORMULA STUDENT — Dossier de conception à rendre AVANT MINUIT ». Quelqu'un a ajouté au stylo : « bon courage les TRT ! »"},
+    {p:'cart',x:186,y:104,name:'chariot de reprographie',syn:['chariot','reprographie'],look:()=>S.F.ramette?"Le chariot de la reprographie, vide.":"Le chariot de la reprographie. Une ramette de papier est posée dessus.",take:()=>S.F.ramette?"Plus rien sur le chariot.":got('ramette',"Vous empruntez une ramette de papier. La reprographie ne s'en apercevra pas. Sans doute.")},
+    {p:'it',it:'ramette',x:192,y:96,dyn:1,vis:()=>!S.F.ramette,name:'ramette de papier',syn:['ramette','papier'],look:"Une ramette de papier blanc.",take:()=>got('ramette',"Vous empruntez la ramette de papier.")},
+    DOOR(246,'SALLE INFO',['info',297,140,282,158]),
+    {p:'coffee',x:290,y:84,name:'machine à café',syn:['machine','distributeur','cafe'],look:"La machine à café. Elle a avalé plus de pièces qu'elle n'a servi de cafés.",use:"Vous appuyez sur « Expresso ». La machine fait un bruit de tracteur et vous rend… rien. Classique.",take:"Elle est boulonnée au mur. Sans doute pour l'empêcher de fuir."}
+  ]},
+labo:{walk:[10,148,300,47],desc:"Le laboratoire d'aérodynamique. Sa fierté : une petite soufflerie que les étudiants appellent « le sèche-cheveux ».",
+  bg:g=>room(g,{wall:15,wall2:7,floor:7,floor2:15,pat:'tiles',band:3}),
+  hs:[
+    DOOR(14,'COULOIR',['couloir',155,140,155,158]),
+    {p:'tunnel',x:60,y:58,dyn:1,name:'soufflerie',syn:['soufflerie','tunnel','ventilateur','helice','sechoir'],at:[110,152],look:()=>S.F.fan?"La soufflerie tourne à plein régime. La maquette de la TRT-04 frissonne de bonheur.":"La soufflerie. Le ventilateur est arrêté : une vis de fixation dépasse de son moyeu.",
+      use:()=>S.F.fan?"Elle tourne déjà.":"Le ventilateur est bloqué par une vis desserrée. Il faudrait une clé Allen.",
+      items:{allen:()=>S.F.fan?"C'est déjà réparé.":[act(()=>{skill('fan');beep([[200,.1],[300,.1],[400,.2]],'sawtooth',.03)}),"Vous resserrez la vis du moyeu avec la clé Allen. Le ventilateur repart dans un ronronnement réjouissant !","Inès : Tu es une magicienne ! Viens me voir, on va parler de mon rapport."]}},
+    {p:'desk',x:250,y:108,c:7},{p:'pc',x:262,y:92,s:0,l:10,name:'écran de mesures',syn:['ecran','ordinateur','pc'],look:"Des courbes de pression autour de la maquette. Rouge dessus, bleu dessous : la voiture est aspirée vers le sol."},
+    {actor:A('ines',236,146,-1),name:'Inès',syn:['ines','doctorante','femme','fille'],look:"Inès, doctorante en mécanique des fluides. Elle connaît le nombre de Reynolds de son café.",
+      talk:()=>!S.F.fan?"Inès : Mon rapport aéro ? Je te le donne dès que la soufflerie remarche. Le ventilateur s'est bloqué et le technicien est en vacances jusqu'en 2031.":S.F.rapport?"Inès : Bonne chance pour le dossier ! Et dis à Hugo de me rendre mon fer à souder.":
+        ["Inès : Avant de te confier mon rapport, une petite question de responsable technique.",quiz("Inès : À quoi sert le diffuseur, à l'arrière de la TRT-04 ?",[["À faire joli sur les photos.","Inès : … Tu plaisantes, j'espère."],["À accélérer l'air sous la voiture : la pression baisse et la voiture est aspirée vers le sol.",null],["À ralentir l'air sous la voiture pour la freiner.","Inès : C'est l'inverse ! On veut que l'air file plus vite dessous."]],["Inès : Exactement ! Tiens, mon rapport aéro. Soixante pages, dont deux de remerciements.",...got('rapport',"Document n°2 sur 3 : le rapport aéro !")])]}
+  ]},
+info:{walk:[10,148,300,47],desc:"La salle informatique. Trente ordinateurs, dont vingt-huit qui démarrent.",
+  bg:g=>room(g,{wall:7,wall2:1,floor:1,floor2:9,pat:'carpet'}),
+  hs:[
+    {p:'desk',x:10,y:106,c:7},{p:'pc',x:14,y:90},{p:'pc',x:34,y:90,s:1,l:14},{p:'desk',x:62,y:106,c:7},{p:'pc',x:66,y:90,l:10},{p:'pc',x:86,y:90},
+    {name:'ordinateurs',syn:['ordinateur','ordinateurs','pc'],rect:[10,88,100,40],look:"Des ordinateurs de CAO. Sur un écran, quelqu'un a dessiné un châssis en forme de canard. C'est peut-être l'avenir."},
+    {p:'printer',x:136,y:98,dyn:1,name:'imprimante',syn:['imprimante','imprimer','photocopieuse'],at:[148,152],look:()=>S.F.paper?"L'imprimante, chargée de papier. Prête à imprimer votre avenir.":"L'imprimante. Voyant rouge : « BAC VIDE ». Évidemment.",
+      use:()=>printDossier(),items:{ramette:()=>[act(()=>{dropItem('ramette');skill('paper')}),"Vous remplissez le bac de l'imprimante. Le voyant passe au vert."],plan:()=>printDossier(),rapport:()=>printDossier(),freins:()=>printDossier()}},
+    {p:'board',x:180,y:34,w:70,h:32,name:'tableau blanc',syn:['tableau','equations'],look:"Les équations de freinage du professeur Garnier. Quelqu'un a dessiné une moustache à la lettre μ."},
+    {actor:A('garnier',230,146,-1),name:'professeur Garnier',syn:['garnier','professeur','prof','homme'],look:"Le professeur Garnier, spécialiste des freins. Il n'a jamais été en retard de sa vie, ni en avance.",
+      talk:()=>S.F.freins?"Garnier : Ma note est entre vos mains, mademoiselle. Ne la tachez pas de café.":"Garnier : Ma note de calcul des freins ? Montrez-moi d'abord votre plan de châssis. Je veux vérifier l'emplacement des étriers.",
+      items:{plan:()=>S.F.freins?"Garnier : Je l'ai déjà vu, et il est très bien.":["Garnier : Hum. Joli châssis. Le petit chat dans le coin est réglementaire ?",quiz("Garnier : Question : pourquoi vos étriers avant sont-ils plus gros que les arrière ?",[["Parce qu'ils étaient en promotion.","Garnier : … Je vais faire comme si je n'avais rien entendu."],["Pour équilibrer visuellement la voiture.","Garnier : L'esthétique, c'est le département design. Réessayez."],["Au freinage, le poids bascule vers l'avant : ce sont les roues avant qui font l'essentiel du travail.",null]],["Garnier : Parfait. Le transfert de charge, toujours le transfert de charge. Voici ma note, signée.",...got('freins',"Document n°3 sur 3 : la note de calcul des freins !")])]}},
+    DOOR(286,'COULOIR',['couloir',259,140,259,158])
+  ]},
+// ---------------- Chapitre 2 : la compétition ----------------
+tente:{walk:[10,150,300,45],desc:"Le paddock de la compétition Formula Student, sur le circuit de Valmonte. Soixante équipes, soixante tentes et autant de mécaniciens qui n'ont pas dormi.",
+  bg:g=>{sky(g,{hz:96});for(let i=0;i<6;i++){const x=i*56-10;poly(g,[[x+6,74],[x+44,74],[x+50,82],[x,82]],[4,2,14,5,15,3][i]);R(g,x+2,82,2,14,7);R(g,x+46,82,2,14,7)}ground(g,96,2,10,500)},
+  hs:[
+    {p:'tent',x:40,y:36,w:220,h:78,c:1,label:'TRT - ECOLE D INGENIEURS',name:'tente TRT',syn:['tente'],look:"La tente de TRT. Elle a survécu à deux orages et à une soirée d'intégration."},
+    {p:'car',x:108,y:96,s:.6,fs:1,c:1,a:15,name:'TRT-04',syn:['voiture','monoplace','trt','trt04','repartiteur','freins'],look:()=>S.F.bias?"La TRT-04, freins réglés. Prête pour le contrôle technique.":"La TRT-04. Recalée au test de freinage : les roues arrière ne se bloquent pas en même temps que les avant. Le répartiteur de freinage, sous le pédalier, se règle à la clé de 10.",
+      use:"Le répartiteur de freinage se règle avec une clé de 10.",
+      items:{cle10:()=>S.F.bias?"C'est déjà réglé.":["Vous glissez la clé de 10 sur la molette du répartiteur de freinage.",quiz("Dans quel sens tourner la molette ?",[["Plus de freinage à l'avant.","Les roues arrière bloqueraient encore moins. Mauvaise idée."],["Plus de freinage à l'arrière.",null],["On ne touche à rien et on prie.","Les commissaires ne sont pas sensibles aux prières."]],[act(()=>skill('bias')),"Trois crans vers l'arrière. Vous refaites le calcul de tête : les quatre roues devraient bloquer ensemble.","Hugo : Génial ! Retourne voir Martha au contrôle technique, à droite."])]}},
+    {p:'desk',x:54,y:112,c:7,name:'table',syn:['table'],look:()=>S.F.gants?"Une table pliante couverte de miettes.":"Une table pliante. Il y a une paire de gants thermiques dessus."},
+    {p:'it',it:'gants',x:64,y:97,dyn:1,vis:()=>!S.F.gants,name:'gants thermiques',syn:['gants','gant'],look:"Des gants thermiques, pour manipuler ce qui brûle.",take:()=>got('gants',"Vous prenez les gants thermiques. On ne sait jamais ce qui va chauffer aujourd'hui.")},
+    {p:'servante',x:220,y:106,c:1,name:'caisse à outils',syn:['caisse','outils','servante'],look:"La caisse à outils de l'équipe, peinte aux couleurs de TRT.",take:()=>S.F.cle10?"Il reste un tournevis tordu et une photo de Hugo bébé.":got('cle10',"Vous prenez une clé de 10. La clé préférée des mécaniciens du monde entier.")},
+    {actor:A('hugo',250,150,-1),name:'Hugo',syn:['hugo','homme'],look:"Hugo. Il n'a pas dormi depuis trois jours et ça se voit.",
+      talk:()=>!S.F.m2?[act(()=>skill('m2')),"Hugo : Melwane, catastrophe : on est recalés au contrôle technique ! Au test de freinage, les roues arrière ne bloquent pas.","Hugo : Il faut régler le répartiteur de freinage. Toi qui as les calculs en tête… Il y a une clé de 10 dans la caisse à outils."]:
+        !S.F.bias?"Hugo : Le répartiteur, Melwane ! La clé de 10 est dans la caisse bleue.":!S.F.scrut?"Hugo : Retourne vite au contrôle technique, à droite !":!S.F.design?"Hugo : Le jury de design t'attend, à gauche de notre tente. C'est toi qui présentes, c'est toi qui as tout conçu.":"Hugo : L'endurance commence ! La piste est à droite, après le contrôle technique."},
+    {actor:A('lea',280,152,-1),name:'Léa',syn:['lea','pilote','fille'],look:"Léa, la pilote de TRT. Elle a appris à conduire sur un tracteur, ce qui explique son style.",talk:"Léa : Je suis prête. Enfin, mes jambes tremblent, mais le reste est prêt."},
+    EL('vers le jury de design',['jury','design','gauche'],['jury',314,170,290,170],-1),
+    EL('vers le contrôle technique',['controle','technique','droite'],['controle',6,170,30,170],1)
+  ]},
+controle:{walk:[10,150,300,45],desc:"La zone de contrôle technique. Des commissaires en gilet fluo y décident du destin de soixante voitures avec un mètre ruban et un sourire inquiétant.",
+  bg:g=>{sky(g,{hz:96});ground(g,96,8,7)},
+  hs:[
+    {p:'tent',x:10,y:30,w:300,h:90,c:15,label:'CONTROLE TECHNIQUE',lc:4,name:'tente du contrôle',syn:['tente'],look:"La grande tente blanche du contrôle technique. On y entre plein d'espoir, on en ressort avec une liste."},
+    {p:'tilt',x:110,y:116,name:'table de basculement',syn:['table','basculement','bascule'],look:"On y penche les voitures à 60 degrés pour vérifier que rien ne fuit. Ni l'huile, ni les pilotes."},
+    {actor:A('martha',220,150,-1),name:'Martha',syn:['martha','commissaire','femme'],look:"Martha, commissaire technique. Elle a recalé une voiture parce qu'une vis dépassait de 0,2 mm. Elle en est fière.",
+      talk:()=>!S.F.bias?"Martha : Votre voiture ne repassera pas tant que ses quatre roues ne bloqueront pas ensemble. Règlement, article T11.":S.F.scrut?"Martha : Vous êtes en règle, jeune fille. Filez !":
+        ["Martha : Vous revoilà. Voyons ce freinage…",act(()=>beep([[180,.3]],'sawtooth',.03)),wait(30),"Hugo pousse la TRT-04 sur l'aire d'essai. Léa freine à fond : les quatre roues bloquent dans un joli nuage de fumée.","Martha : Freinage conforme. Voici votre autocollant de contrôle technique. Bonne compétition !",act(()=>skill('scrut'))]},
+    EL('vers la tente TRT',['tente','trt','gauche'],['tente',314,170,290,170],-1),
+    EL('vers la piste',['piste','endurance','droite'],['pistefs',6,170,30,170],1,{cond:()=>!S.F.scrut?"Martha : Pas de piste sans contrôle technique, jeune fille.":!S.F.design?"Hugo vous appelle depuis le paddock : « Melwane ! Le jury de design d'abord ! »":null})
+  ]},
+jury:{walk:[10,150,300,45],desc:"La tente du jury de conception. Trois ingénieurs venus de vraies écuries notent chaque choix technique de 0 à 150. Ambiance oral de concours.",
+  bg:g=>{R(g,0,0,320,200,15);R(g,0,0,320,30,7);for(let x=0;x<320;x+=40)R(g,x,30,2,90,7);R(g,0,118,320,82,2);D(g,0,118,320,82,10,2);banner(g,'DESIGN EVENT',40,4,15)},
+  hs:[
+    {actor:A('juge2',110,122,1),name:'juge barbu',syn:['barbu','juge'],look:"Un juge barbu. Il a conçu des boîtes de vitesses pendant trente ans et il en parle avec tendresse.",talk:"Le juge barbu : Adressez-vous à la présidente du jury, mademoiselle."},
+    {actor:A('lind',160,122,1),name:'Mme Lindqvist',syn:['lindqvist','presidente','juge','femme','jury'],look:"Mme Lindqvist, présidente du jury. Ancienne ingénieure de course. Elle ne cligne jamais des yeux.",
+      talk:()=>S.F.design?"Mme Lindqvist : Excellente présentation, mademoiselle. On se reverra sans doute dans le paddock de Formule 1.":
+        ["Mme Lindqvist : Bonjour. Présentez-nous la TRT-04. Nous avons deux questions.",quiz("Mme Lindqvist : Pourquoi des triangles de suspension en carbone plutôt qu'en acier ?",[["Parce que le carbone, c'est noir et classe.","Mme Lindqvist : Le jury note : « argument esthétique ». Ce n'est pas un compliment."],["Pour réduire les masses non suspendues : la roue suit mieux la route.",null],["Pour que la voiture flotte en cas d'inondation.","Mme Lindqvist : … Vous êtes sérieuse ?"]],
+          [quiz("Mme Lindqvist : Et comment avez-vous validé le refroidissement de la batterie ?",[["On a posé la main dessus. C'était tiède.","Le juge chauve note quelque chose. Ce n'est sûrement pas bon."],["On ne l'a pas validé : on fait confiance.","Mme Lindqvist : La confiance n'est pas une méthode d'ingénierie."],["Par simulation thermique, puis par des essais au banc.",null]],["Mme Lindqvist : Remarquable. Le jury est impressionné.",act(()=>skill('design')),"Vous sortez de la tente en flottant à dix centimètres du sol."])])]},
+    {actor:A('juge3',210,122,-1),name:'juge chauve',syn:['chauve'],look:"Un juge chauve qui prend des notes. Beaucoup de notes.",talk:"Le juge chauve vous regarde par-dessus ses lunettes et continue d'écrire."},
+    {p:'table',x:70,y:112,w:180,fg:1,name:'table du jury',syn:['table'],look:"La table du jury, couverte de dossiers. Le vôtre est sur le dessus. Bon signe ?"},
+    EL('vers la tente TRT',['tente','trt','droite','sortie'],['tente',6,170,30,170],1)
+  ]},
+pistefs:{walk:[10,140,300,55],cars:{y:86,s:.17,fs:1},desc:"La piste, pendant l'épreuve d'endurance : 22 kilomètres, un changement de pilote à mi-course, et interdiction de toucher la voiture sauf urgence.",
+  bg:g=>{sky(g,{hz:56});crowd(g,0,30,320,24,3);R(g,0,54,320,2,7);trackBand(g,56,92);R(g,0,92,320,6,15);for(let x=0;x<320;x+=12)R(g,x,92,6,6,4);ground(g,98,7,8,200);R(g,0,98,320,1,0);banner(g,'ZONE DE CHANGEMENT DE PILOTE',104,14,0,1)},
+  hs:[
+    {name:'piste',syn:['piste','circuit'],rect:[0,56,320,36],at:[160,142],look:"La piste. Les monoplaces étudiantes y passent à 120 km/h. Ce n'est pas un endroit pour se promener.",walk:()=>trackDeath(86),use:()=>trackDeath(86),take:"La piste ne se prend pas. Elle se respecte."},
+    {p:'car',x:110,y:116,s:.6,fs:1,c:1,a:15,driver:()=>S.F.bag,dyn:1,vis:()=>!S.F.fsGone,name:'TRT-04',syn:['voiture','monoplace','trt','radiateur','sac','ponton'],
+      look:()=>S.F.bag?"La TRT-04, prête à repartir.":"La TRT-04, arrêtée dans la zone de changement de pilote. Un sac plastique est collé sur l'entrée du radiateur ! La batterie surchauffe.",
+      take:()=>S.F.bag?"Rien à prendre.":"Vous attrapez le sac… AÏE ! Le radiateur est brûlant. Il vous faudrait des gants.",use:()=>SCENES.pistefs.hs[1].take(),
+      items:{gants:()=>S.F.bag?"C'est déjà fait.":[act(()=>skill('bag')),"Avec les gants thermiques, vous décollez le sac plastique du radiateur. La température de la batterie redescend aussitôt.","Léa : Merci, Melwane ! J'y retourne !",act(()=>vroom(1.5)),until(()=>{const h=SCENES.pistefs.hs[1];h.x+=4;return h.x>330}),act(()=>{S.F.fsGone=1}),
+        "Vingt-deux kilomètres plus tard, la TRT-04 franchit la ligne d'arrivée.","Le classement tombe : TRT remporte l'endurance ET le prix de la meilleure conception ! Hugo pleure dans les bras de Léa.",act(()=>{S.F.fsWin=1}),"Un homme en polo rouge et blanc s'approche, l'air très intéressé."]}},
+    {actor:A('lea',250,148,-1),vis:()=>!S.F.bag||S.F.fsWin,name:'Léa',syn:['lea','pilote','fille'],look:"Léa, casque à la main.",talk:()=>S.F.fsWin?"Léa : On a gagné, Melwane ! ON A GAGNÉ !":"Léa : La température de la batterie grimpe ! Si ça continue, on abandonne !"},
+    {actor:A('gianni',70,150,1),vis:()=>S.F.fsWin,name:'homme en polo rouge',syn:['homme','polo','gianni','recruteur'],look:"Un homme en polo rouge, logo de lapin sur la poitrine. Il vous regarde comme on regarde une pièce rare.",
+      talk:()=>has('lettre')?"Gianni : On se voit lundi à l'usine !":["Gianni : Gianni Bertolucci, ingénieur en chef de la Scuderia Lapin. En Formule 1.","Gianni : C'est vous qui avez réglé ces freins, présenté au jury ET sauvé la voiture avec une paire de gants ?","Gianni : On cherche une stagiaire au bureau d'études. Voici une lettre de stage. Présentez-la à l'accueil de l'usine.",...got('lettre',"Vous serrez la lettre contre vous. La Formule 1 !"),act(()=>chapterEnd())]},
+    EL('vers le contrôle technique',['controle','retour','gauche'],['controle',314,170,290,170],-1)
+  ]},
+// ---------------- Chapitre 3 : l'usine ----------------
+accueil:{walk:[10,148,300,47],desc:"Le hall de l'usine de la Scuderia Lapin. Marbre blanc, lapin géant en acier brossé, et une seule coupe dans la vitrine.",
+  bg:g=>{room(g,{wall:15,wall2:4,floor:7,floor2:15,pat:'glossy'});banner(g,'SCUDERIA LAPIN',16,4,14)},
+  hs:[
+    {p:'car',x:12,y:100,s:.55,c:4,a:15,name:'LR-01',syn:['lr01','voiture','ancienne','maquette'],look:"La LR-01, première voiture de l'écurie, en 1987. Elle a fini une course. Une seule. Mais elle l'a finie."},
+    {actor:A('clara',160,120,-1),name:'Clara',syn:['clara','receptionniste','accueil','femme'],at:[160,152],look:"Clara, la réceptionniste. Elle connaît le prénom des 800 employés, et le nom de leurs chats.",
+      talk:()=>has('badge')?"Clara : Le bureau d'études, c'est le portique de droite. Bon premier jour !":"Clara : Bienvenue chez Lapin ! Vous avez une convocation ?",
+      items:{lettre:()=>[act(()=>dropItem('lettre')),"Clara : Une lettre de Gianni ! Alors c'est vous, la prodige de la Formula Student.",...got('badge',"Clara vous tend un badge : « MELWANE — STAGIAIRE BUREAU D'ÉTUDES ».")]}},
+    {p:'reception',x:124,y:106,fg:1,name:'comptoir',syn:['comptoir','accueil'],look:"Le comptoir d'accueil, blanc et rouge."},
+    {p:'plant',x:100,y:88},
+    {p:'cabinet',x:232,y:72,name:'vitrine',syn:['vitrine','trophees','coupe'],look:"La vitrine des trophées. Une seule coupe : « Course de caisses à savon de Valmonte, 1987, 3e place ». Il reste de la place."},
+    DOOR(284,'ETUDES',['bureau',27,140,40,158],{name:'portique du bureau d\'études',syn:['portique','porte','etudes','bureau'],cond:()=>!has('badge')&&"Le portique refuse de s'ouvrir. Il faut un badge. La réceptionniste pourrait vous en donner un.",items:{badge:()=>doExit(SCENES.accueil.hs[5])}})
+  ]},
+bureau:{walk:[10,148,300,47],desc:"Le bureau d'études. Quarante ingénieurs, quatre-vingts écrans, et un silence de bibliothèque troublé par le cliquetis des souris.",
+  bg:g=>room(g,{wall:7,wall2:8,floor:8,floor2:0,pat:'carpet'}),
+  hs:[
+    DOOR(12,'ACCUEIL',['accueil',297,140,280,158]),
+    {p:'desk',x:46,y:108,c:7},{p:'pc',x:50,y:92,s:0,l:11},
+    {name:'écrans de CAO',syn:['ecran','ecrans','ordinateur','cao'],rect:[46,90,16,18],look:"Des écrans de CAO : le support d'aileron arrière en 3D, coloré de rouge là où il souffre."},
+    {p:'it',it:'clepupitre',x:76,y:93,dyn:1,vis:()=>!S.F.clepupitre,name:'petite clé',syn:['cle','clef','pupitre'],look:"Une petite clé dorée oubliée sur un bureau. Son étiquette dit « PUPITRE BANC 2 ».",take:()=>got('clepupitre',"Vous prenez la clé du pupitre. Quelqu'un au banc d'essai la cherche sûrement.")},
+    {p:'board',x:108,y:36,w:70,h:32,name:'tableau blanc',syn:['tableau','croquis'],look:"Un croquis du support d'aileron arrière, entouré de rouge. À côté, en majuscules : « ÇA CASSE !!! »"},
+    DOOR(196,'SOUFFLERIE',['souff',27,140,40,158]),
+    DOOR(284,'BANC D ESSAI',['banc',27,140,40,158]),
+    {actor:A('sophie',140,148,1),name:'Sophie',syn:['sophie','cheffe','chef','femme','marchal'],look:"Sophie Marchal, cheffe du bureau d'études. Elle dessine des pièces de F1 depuis vingt ans et n'a jamais perdu un crayon.",
+      talk:()=>{if(!S.F.m3)return[act(()=>skill('m3')),"Sophie : Ah, la stagiaire de Gianni ! Parfait, j'ai un problème pour toi.","Sophie : Le support d'aileron arrière casse aux essais. Il me faut la courbe de fatigue du banc d'essai et les mesures de la soufflerie.","Sophie : Ramène-moi les deux, et propose-moi une solution. Bienvenue en Formule 1 !"];
+        return has('courbe')&&has('mesures')?sophieFix():"Sophie : Il me faut la courbe de fatigue du banc d'essai ET les mesures de la soufflerie."},
+      items:{courbe:()=>sophieFix(),mesures:()=>sophieFix()}}
+  ]},
+banc:{walk:[10,148,300,47],desc:"Le banc d'essai de fatigue. Un vérin hydraulique y tord la même pièce cent mille fois pour voir quand elle craque. Comme un oral de maths.",
+  bg:g=>room(g,{wall:8,wall2:0,floor:7,floor2:8,pat:'hazard',light:14}),
+  hs:[
+    DOOR(12,'BUREAU',['bureau',297,140,282,158]),
+    {p:'rig',x:100,y:54,dyn:1,name:'banc de fatigue',syn:['banc','verin','piece','support'],look:()=>S.F.test?"Le vérin pompe : 100 000 cycles en accéléré.":"Le banc de fatigue, à l'arrêt. Le support d'aileron est serré dans les mors.",take:"Karim : Ne mets JAMAIS les mains près d'un vérin, malheureuse !",use:"Karim : Ne mets JAMAIS les mains près d'un vérin, malheureuse !"},
+    {p:'console',x:190,y:98,name:'pupitre',syn:['pupitre','console','bouton','arret'],look:()=>S.F.test?"Le pupitre affiche : ESSAI EN COURS.":"Le pupitre du banc. L'arrêt d'urgence est enclenché et la serrure de réarmement attend sa clé.",use:()=>S.F.test?"L'essai tourne.":"Le pupitre est verrouillé. Il faut sa clé.",
+      items:{clepupitre:()=>[act(()=>{dropItem('clepupitre');skill('test')}),"Vous tournez la clé et réarmez le pupitre. Le vérin se met à pomper : 100 000 cycles en accéléré.",wait(60),"Karim : Et voilà la courbe de fatigue ! Imprimée et tout.",...got('courbe',"La courbe montre que la fissure démarre toujours au même endroit : l'angle vif, à la base du support.")]}},
+    {actor:A('karim',240,148,-1),name:'Karim',syn:['karim','technicien','homme'],look:"Karim, technicien d'essais. Il appelle ses vérins par des prénoms.",
+      talk:()=>S.F.test?"Karim : Bonne chance avec Sophie. Elle est exigeante, mais elle a toujours raison.":"Karim : Salut la stagiaire ! Le banc est bloqué : arrêt d'urgence enclenché, et quelqu'un a embarqué la clé du pupitre. Sûrement un ingénieur du bureau d'études. Ils perdent tout."}
+  ]},
+souff:{walk:[10,148,300,47],desc:"La soufflerie de l'écurie : une maquette à 60 % sur un tapis roulant qui défile à 180 km/h. Le bruit vous décoiffe.",
+  bg:g=>{room(g,{wall:1,wall2:0,floor:8,floor2:7,light:11});ell(g,160,48,46,32,8);ell(g,160,48,40,28,0);for(let k=-36;k<=36;k+=6){R(g,160+k,22,1,52,8)}R(g,60,128,200,8,0);R(g,60,128,200,1,7)},
+  hs:[
+    DOOR(12,'BUREAU',['bureau',209,140,209,158]),
+    {p:'car',x:110,y:104,s:.6,c:7,a:4,name:'maquette',syn:['maquette','modele','voiture','aileron','cable','capteur'],look:()=>S.F.cable?"La maquette à 60 %, tous capteurs branchés.":"La maquette à 60 %. Sous l'aileron arrière pend un câble débranché : le capteur de pression n'envoie plus rien !",
+      take:()=>plugCable(),use:()=>plugCable()},
+    {p:'console',x:230,y:98,name:'console',syn:['console','ecran'],look:()=>S.F.cable?"La console affiche de belles courbes.":"La console affiche des zéros partout pour l'aileron arrière."},
+    {actor:A('yuki',272,148,-1),name:'Yuki',syn:['yuki','operatrice','femme'],look:"Yuki, ingénieure soufflerie. Elle entend les décollements d'air à l'oreille.",
+      talk:()=>!S.F.cable?"Yuki : Les mesures de l'aileron arrière sont aberrantes depuis ce matin. Zéro partout. Comme si l'aileron n'existait pas.":S.F.mesures?"Yuki : Contente d'avoir pu aider. Dis bonjour à Sophie.":["Yuki : Les capteurs répondent ! Bien vu. Voici les mesures de charge sur le support d'aileron.",...got('mesures',"Vous récupérez les mesures de la soufflerie.")]}
+  ],
+  dyn:g=>{if(!S.F.cable){R(g,116,118,1,8,0);R(g,115,126,3,2,4)}}},
+// ---------------- Chapitre 4 : le volant volé ----------------
+garage:{walk:[8,162,304,33],desc:"Le garage de la Scuderia Lapin, quarante minutes avant le départ du Grand Prix de Valmonte. Ça sent l'huile chaude, le caoutchouc et la panique.",
+  bg:g=>{
+    R(g,0,0,320,14,8);for(let x=18;x<320;x+=64)R(g,x,5,34,3,15);
+    R(g,0,14,320,106,7);for(let x=0;x<320;x+=40)R(g,x,14,1,84,8);
+    R(g,0,98,320,22,8);R(g,0,98,320,1,0);
+    R(g,70,19,180,17,4);R(g,70,19,180,1,12);R(g,70,35,180,1,0);txt(g,'SCUDERIA LAPIN',160-tw('SCUDERIA LAPIN',2)/2,23,14,2);
+    for(const rx of[77,236]){['0100010','0100010','0110110','0111110','1101011','1111111','0111110'].forEach((r,j)=>{for(let i=0;i<7;i++)if(r[i]==='1')R(g,rx+i,23+j,1,1,15)});R(g,rx+1,23,1,2,13);R(g,rx+5,23,1,2,13)}
+    for(const sx of[104,160]){R(g,sx,44,52,30,0);R(g,sx+2,46,48,26,1);for(let i=0;i<6;i++){R(g,sx+4,48+i*4,14,2,15);R(g,sx+22,48+i*4,10+((i*7)%14),2,[14,10,12][i%3])}R(g,sx+24,74,4,6,8)}
+    R(g,214,42,74,52,6);for(let y=45;y<92;y+=4)for(let x=217;x<286;x+=4)R(g,x,y,1,1,8);
+    R(g,222,50,2,20,7);R(g,219,47,8,3,7);R(g,232,48,3,8,4);R(g,233,56,1,10,7);R(g,240,48,3,8,1);R(g,241,56,1,10,7);R(g,248,50,5,12,8);R(g,249,62,1,8,8);R(g,251,62,1,8,8);R(g,274,48,8,4,7);R(g,277,52,2,18,7);
+    R(g,261,55,3,2,0);
+    R(g,212,96,80,4,6);R(g,212,96,80,1,14);R(g,214,100,76,22,8);for(const dx of[218,244,270])R(g,dx,104,18,7,7),R(g,dx+7,107,4,1,0),R(g,dx,113,18,7,7),R(g,dx+7,116,4,1,0);
+    R(g,292,38,28,82,8);R(g,295,41,25,40,11);R(g,295,64,25,8,0);R(g,297,60,20,6,3);R(g,295,72,25,48,8);D(g,295,72,25,4,7,8);
+    for(const [tx,n] of[[4,5],[32,4]])for(let i=0;i<n;i++){const y=122-i*7;R(g,tx,y-6,26,7,0);R(g,tx+1,y-6,24,2,i%2?4:1);R(g,tx+3,y-3,1,2,8)}
+    R(g,0,120,320,80,8);D(g,0,120,320,4,0,8);
+    for(let x=0;x<320;x+=40)R(g,x,121,1,79,0);
+    R(g,92,165,140,1,14);R(g,92,124,1,41,14);R(g,232,124,1,41,14);
+    R(g,30,178,260,1,7);R(g,60,186,200,1,7);
+    R(g,64,128,24,3,7);R(g,74,131,4,20,7);R(g,68,150,16,2,0);
+    R(g,66,119,15,9,0);R(g,67,120,13,7,3);R(g,65,127,18,1,7)},
+  dyn:(g,t)=>{
+    if(!S.F.carGone)car(g,carX,160,.7,4,14,{driver:S.F.driver,wheel:S.F.volantPose});
+    if(!S.F.cafe){R(g,228,86,6,10,7);R(g,228,84,6,2,4);R(g,229,86,1,10,15);R(g,228,90,6,1,4)}
+    if(!S.F.casque){R(g,258,57,9,1,0);R(g,257,58,1,6,0);R(g,267,58,1,6,0);R(g,255,62,3,5,4);R(g,267,62,3,5,4)}
+    R(g,68,121+((t>>3)%5),11,1,10);if(S.F.volantPose)R(g,67,120,13,7,10)},
+  hs:[
+    {name:'banderole',syn:['banderole','lapin','scuderia','logo'],rect:[70,19,180,17],look:"La Scuderia Lapin : dernière au championnat, première au classement des équipes les plus sympathiques."},
+    {name:'écrans de chrono',syn:['ecran','ecrans','chrono','moniteur'],rect:[104,44,108,30],look:"Les écrans de chronométrage. Sur la ligne de Rico : « RICO VALTORTA — VOITURE NON PRÊTE ». C'est clair, au moins."},
+    {name:'panneau à outils',syn:['outils','outil','panneau','etabli'],rect:[212,42,80,80],look:"Le panneau à outils et l'établi. Tout est rangé au millimètre, sauf le marteau, que personne ne retrouve jamais.",take:"Gianni : Les outils restent au garage, Melwane. Toi, tu as mieux à faire."},
+    {name:'pneus',syn:['pneu','pneus','couverture','couvertures'],rect:[4,86,56,38],at:[40,168],look:"Des pneus tendres dans leurs couvertures chauffantes. Ils ont plus chaud que vous.",take:"Gianni : Touche pas aux pneus, ils sont comptés !"},
+    {name:'ordinateur',syn:['ordinateur','ordi','portable','telemetrie','laptop'],rect:[64,118,24,34],at:[86,168],look:()=>S.F.volantPose?"La télémétrie affiche : VOLANT DÉTECTÉ. Gianni a les larmes aux yeux.":"L'ordinateur de télémétrie. Une alerte rouge clignote : « VOLANT NON DÉTECTÉ ». Merci, on avait remarqué.",take:"Gianni : Pas touche à ma télémétrie !",use:"Gianni : Pas touche à ma télémétrie !"},
+    {name:'voiture',syn:['voiture','monoplace','f1','formule','auto','bolide','lr07'],rect:[100,128,108,34],at:[150,170],
+      look:()=>S.F.volantPose?"La LR-07, volant en place, prête à rugir.":"La LR-07, fierté de l'écurie. Il lui manque juste un détail : le volant. Sans lui, c'est une baignoire à mille chevaux.",
+      take:"Elle pèse 798 kilos. Vous avez essayé. Votre dos s'en souviendra.",use:"Pas de volant, pas de voiture. Même pour une ingénieure.",talk:"Vous murmurez des mots doux au moteur. Il reste froid.",
+      items:{volant:()=>finale4(),cafe:"Le moteur tourne à l'essence, pas au café. Contrairement à Gianni.",casque:"La voiture a déjà sa radio. Elle aussi attend son volant."}},
+    {name:'porte du garage',syn:['porte','sortie','paddock','dehors','exterieur'],rect:[290,38,30,90],at:[300,172],look:"La porte de derrière donne sur le paddock.",exit:['paddock',26,150,40,162],cond:()=>!S.F.mission&&"Vous feriez mieux de demander d'abord à Gianni ce qui se passe. Il a l'air au bord de l'explosion."},
+    {name:'thermos de café',syn:['thermos','cafe'],rect:[226,82,10,15],at:[228,168],vis:()=>!S.F.cafe,look:"Un thermos de café bien serré. Assez fort pour réveiller un mort. Ou un vigile.",take:()=>got('cafe',"Vous prenez le thermos de café. Ça peut toujours servir.")},
+    {name:'casque radio',syn:['casque','radio'],rect:[254,54,17,14],at:[262,168],vis:()=>!S.F.casque,look:"Un casque radio de rechange, réglé sur la fréquence de l'équipe… et sur quelques autres.",take:()=>got('casque',"Vous décrochez le casque radio et le passez autour du cou.")},
+    {name:'Gianni',syn:['gianni','chef','ingenieur','homme'],actor:gianni,at:[72,168],look:"Gianni Bertolucci, ingénieur en chef. Trois écrans, deux téléphones, un seul ulcère.",take:"Gianni n'est pas un objet. Même s'il ne quitte jamais sa télémétrie.",
+      talk:()=>{if(!S.F.mission)return[act(()=>{gianni.o.talk=1}),"Gianni : Melwane ! Catastrophe ! Le volant de Rico a disparu cette nuit. Sans volant, pas de départ !","Gianni : Ton premier Grand Prix et voilà le bazar. J'ai vu traîner les gars de chez Vortex autour du garage ce matin.","Gianni : Va voir ce qu'ils mijotent dans le paddock. Discrètement ! Et prends ce qui peut servir.",act(()=>{gianni.o.talk=0;skill('mission')})];
+        if(has('volant'))return"Gianni : Tu l'as ?! Qu'est-ce que tu attends ? Installe-le sur la voiture !";
+        return["Gianni : Le départ est dans quarante minutes, Melwane. Quarante !","Gianni : Le paddock, c'est par la porte au fond à droite."][tick%2]},
+      items:{cafe:"Gianni : Merci, j'en suis à mon neuvième. Garde-le pour quelqu'un qui en a vraiment besoin.",casque:"Gianni : J'ai déjà le mien. Avec celui-là, tu peux écouter les autres équipes… ou même leur parler. Mais je n'ai rien dit.",pass:"Gianni : Un pass pour la voie des stands ? Je ne veux pas savoir d'où il sort.",volant:"Gianni : Ne me le donne pas à moi, mets-le sur la voiture !"}}
+  ]},
+paddock:{walk:[8,150,304,45],desc:"Le paddock. Des motorhomes grands comme des immeubles, des invités VIP qui cherchent les toilettes et, au milieu, l'énorme motorhome noir de l'écurie Vortex.",
+  bg:g=>{
+    R(g,0,0,320,22,9);D(g,0,22,320,14,9,11);R(g,0,36,320,54,11);
+    for(const[x,y,w]of[[60,16,18],[78,13,12],[250,11,20],[270,15,12]])ell(g,x,y,w,4,15);
+    poly(g,[[0,74],[40,60],[90,66],[140,54],[200,64],[260,56],[320,66],[320,90],[0,90]],2);D(g,0,82,320,8,2,10);
+    R(g,62,60,70,24,8);R(g,58,57,78,3,7);crowd(g,64,62,66,20,11);
+    ground(g,88,8,7,260);D(g,0,88,320,3,7,8);
+    R(g,0,26,62,4,8);R(g,0,30,58,118,7);R(g,0,40,58,7,4);txt(g,'LAPIN',9,41,15,1);txt(g,'GARAGE',32,41,14,1);
+    R(g,6,54,46,20,1);R(g,10,57,8,2,9);R(g,13,102,26,46,0);R(g,14,103,24,45,4);R(g,34,124,2,2,14);
+    R(g,140,46,160,94,0);R(g,140,46,160,2,7);R(g,140,80,160,3,3);R(g,140,83,160,1,11);
+    txt(g,'VORTEX',220-tw('VORTEX',3)/2,57,11,3);
+    for(const[wx,ww]of[[146,44],[228,66]]){R(g,wx,90,ww,22,1);for(let k=0;k<ww-8;k+=14)poly(g,[[wx+k+6,90],[wx+k+12,90],[wx+k+4,112],[wx+k-2,112]].map(p=>[Math.max(wx,Math.min(wx+ww,p[0])),p[1]]),9)}
+    R(g,198,88,24,52,8);R(g,197,87,26,1,7);R(g,202,93,16,10,1);R(g,217,116,2,4,7);
+    R(g,196,140,28,3,7);R(g,199,143,22,4,8);R(g,140,136,160,4,7);
+    R(g,74,132,12,15,6);R(g,74,132,12,2,14);R(g,79,104,2,28,6);
+    for(const l of[[[80,104],[62,100],[60,108]],[[80,104],[98,100],[100,108]],[[80,104],[70,92],[76,94]],[[80,104],[92,92],[86,94]],[[80,104],[66,110],[72,114]],[[80,104],[96,112],[90,114]]])poly(g,l,2);
+    R(g,108,128,16,20,2);R(g,106,125,20,3,10);R(g,108,134,16,1,0);R(g,108,141,16,1,0);R(g,114,130,4,3,15);
+    R(g,286,80,34,13,1);R(g,286,80,34,1,9);txt(g,'PIT LANE',288,84,15,1);R(g,292,93,4,56,7);R(g,315,93,4,56,7);R(g,288,116,4,7,0);
+    R(g,0,192,320,2,14)},
+  dyn:(g,t)=>{
+    for(const[fx,c]of[[146,4],[292,11]]){R(g,fx,30,1,17,7);for(let i=0;i<10;i++)R(g,fx+1+i,31+Math.round(Math.sin((t/6)+i/2)),1,6,c)}
+    if(S.F.portique){R(g,294,100,3,18,12);R(g,294,100,3,3,15);R(g,294,106,3,3,15)}else{R(g,296,118,19,3,12);for(let i=0;i<19;i+=6)R(g,296+i,118,3,3,15)}
+    R(g,289,117,2,2,S.F.portique||(t>>4)%2?10:12);
+    if(!S.F.brunoCafe){const k=(t>>4)%3;txt(g,'Z',bruno.x+6+k*3,bruno.y-30-k*4,15,1)}},
+  hs:[
+    {name:'garage Lapin',syn:['garage','lapin','retour','porte rouge'],rect:[0,30,58,120],at:[26,162],look:"L'arrière du garage de la Scuderia Lapin. Gianni y transpire à grosses gouttes.",walk:()=>[walk(26,151,1),exitTo('garage',304,172,286,174)]},
+    {name:'tribune',syn:['tribune','public','colline','ciel'],rect:[58,50,82,36],look:"Au loin, la tribune principale. La foule scande le nom de Rico. Rico, lui, cherche son volant."},
+    {name:'palmier',syn:['palmier','plante','pot','arbre'],rect:[60,92,40,55],at:[80,160],look:"Un palmier en pot. Il a l'air aussi perdu que vous dans ce paddock.",take:"Vous tirez sur le palmier. Il résiste. Vous avez été battue par une plante verte.",talk:"Vous confiez vos soucis au palmier. Il vous écoute mieux que Gianni."},
+    {name:'motorhome Vortex',syn:['motorhome','vortex','camion'],rect:[140,46,160,90],look:"Le motorhome de l'écurie Vortex. Noir, chromé, aussi accueillant qu'un coffre-fort.",take:"Il fait trente tonnes. Votre poche, beaucoup moins."},
+    {name:'porte du motorhome',syn:['porte'],rect:[196,86,28,58],at:[208,158],look:"La porte du motorhome Vortex. Il y a un vigile devant, et il prend son travail au sérieux. Quand il est réveillé.",
+      use:"Bruno : Hé ! On n'entre pas, petite. Badge Vortex obligatoire.",walk:"Bruno : Hé ! On n'entre pas, petite. Badge Vortex obligatoire."},
+    {name:'poubelle',syn:['poubelle','benne','dechets','ordures'],rect:[105,124,22,25],at:[116,160],
+      look:()=>S.F.pass?"Une poubelle vide. Propre. Presque suspecte.":"Une poubelle de tri sélectif. Tri très sélectif : on dirait qu'il y a un seul truc dedans.",
+      take:()=>S.F.pass?"Il n'y a plus rien d'intéressant. Juste une odeur de sandwich au thon.":got('pass',"Vous fouillez la poubelle. Sous un sandwich au thon entamé… un pass « voie des stands » ! Quelqu'un de chez Vortex va se faire remonter les bretelles."),
+      use:()=>SCENES.paddock.hs[5].take()},
+    {name:'portique de la voie des stands',syn:['portique','tourniquet','voie','stands','pit','lane','barriere'],rect:[284,80,36,70],at:[300,166],look:"Le portique électronique qui garde la voie des stands. Un lecteur de badge clignote en rouge.",
+      walk:()=>!has('pass')?"Le portique reste fermé. Il faut un pass pour la voie des stands. (Vous avez pensé passer dessous. Un commissaire vous a regardée. Vous avez renoncé.)":[...(S.F.portique?[]:[say("Vous présentez le pass au lecteur. BIP ! Le portique s'ouvre."),act(()=>{S.F.portique=1;beep([[1200,.1]])}),wait(15)]),walk(318,166,1),exitTo('pitlane',4,165,30,165)],
+      use:()=>SCENES.paddock.hs[6].walk(),items:{pass:()=>SCENES.paddock.hs[6].walk()}},
+    {name:'Bruno',syn:['bruno','vigile','garde','gardien','homme','securite'],actor:bruno,at:[220,162],look:"Bruno, vigile chez Vortex. Costume noir, lunettes noires, oreillette, et des cernes jusqu'au menton.",take:"Bruno mesure deux mètres. Vous mesurez… moins.",
+      talk:()=>S.F.brunoCafe?"Bruno : Caisse numéro 7, au stand Vortex, je te dis. Et tu ne sais pas ça de moi.":["Bruno : Bâââille… Circule, petite. J'ai monté la garde toute la nuit, je tiens à peine debout.","Bruno : Ce que je donnerais pour un café…"],
+      items:{cafe:()=>[act(()=>dropItem('cafe')),"Vous tendez le thermos à Bruno. Il le vide d'un trait, sans respirer.",act(()=>{S.F.brunoCafe=1;bruno.o.talk=1;skill('bruno')}),"Bruno : Aaah… ÇA, c'est du café ! Je te dois un service, petite.","Bruno : Tiens, un truc bizarre : cette nuit, le patron m'a fait porter un paquet au stand Vortex. Dans la caisse numéro 7. Un truc rond avec plein de boutons.","Bruno : Ça ressemblait drôlement à un volant. Mais moi, j'ai rien dit, hein.",act(()=>{bruno.o.talk=0})],
+        casque:"Bruno : J'ai déjà une oreillette, merci.",pass:"Bruno : Ce pass ne t'ouvrira pas le motorhome. Essaie plutôt le portique de la voie des stands."}}
+  ]},
+pitlane:{walk:[8,134,300,61],cars:{y:71,s:.22},desc:"La voie des stands. Les monoplaces bouclent leurs tours de reconnaissance dans un vacarme infernal. À droite, le stand de l'écurie Vortex.",
+  bg:g=>{
+    R(g,0,0,320,16,11);ell(g,40,8,14,3,15);ell(g,200,6,18,3,15);
+    R(g,0,13,320,3,7);crowd(g,0,16,320,26,5);
+    for(let x=0;x<320;x+=40){R(g,x,41,40,6,[1,4,15,2][x/40%4]);txt(g,['VALMONTE','GP','LAPIN','VORTEX'][x/40%4],x+3,42,[15,15,4,15][x/40%4],1)}
+    ground(g,47,8,7,300);R(g,0,48,320,1,15);R(g,0,75,320,1,15);
+    R(g,0,77,320,20,7);R(g,0,77,320,2,15);R(g,0,95,320,2,0);txt(g,'GRAND PRIX DE VALMONTE',12,85,4,1);txt(g,'GRAND PRIX DE VALMONTE',130,85,4,1);
+    R(g,0,97,320,103,8);D(g,0,97,320,3,0,8);for(let x=0;x<320;x+=16)R(g,x,120,10,1,15);
+    R(g,0,128,320,2,14);txt(g,'80',30,150,15,3);txt(g,'KM-H',30,168,15,1)},
+  mid:g=>{
+    for(let x=4;x<236;x+=34)R(g,x,30,1,47,0);R(g,0,30,236,1,0);
+    poly(g,[[236,22],[320,8],[320,178],[236,134]],1);poly(g,[[236,22],[320,8],[320,12],[236,26]],9);
+    poly(g,[[246,42],[320,34],[320,152],[246,122]],0);poly(g,[[246,110],[320,128],[320,152],[246,122]],8);
+    txt(g,'VORTEX',250,24,11,2);R(g,256,72,10,20,4);R(g,256,72,10,1,12);R(g,282,64,14,30,4);R(g,282,64,14,1,12);R(g,300,90,16,8,7);
+    for(const[x,y,n]of[[222,114,1],[240,114,2],[258,114,3],[276,114,4],[231,98,5],[249,98,6],[267,98,8],[294,114,9]]){R(g,x,y,17,16,6);R(g,x,y,17,1,14);R(g,x,y+15,17,1,0);R(g,x+16,y,1,16,0);txt(g,String(n),x+7,y+5,14,1)}},
+  props:g=>{const x=200,y=114;if(S.F.crate){R(g,x,y+3,17,13,6);R(g,x,y+3,17,3,0);R(g,x-2,y-4,3,10,6);R(g,x+2,y+5,12,3,15)}else{R(g,x,y,17,16,6);R(g,x,y,17,1,14);R(g,x,y+15,17,1,0);R(g,x+16,y,1,16,0);txt(g,'7',x+7,y+5,14,1)}},
+  hs:[
+    {name:'tribunes',syn:['tribune','tribunes','public','foule','spectateurs'],rect:[0,13,320,34],look:"Cent mille spectateurs. Pas un seul ne sait que la voiture numéro 12 n'a pas de volant. Gardons ça entre nous."},
+    {name:'piste',syn:['piste','circuit','voitures','monoplaces','asphalte'],rect:[0,47,236,30],at:[120,136],look:"La piste. Les monoplaces y passent à plus de 300 km/h. Ce n'est vraiment pas un endroit pour se promener.",take:"Vous ne pouvez pas prendre la piste. Mais elle pourrait bien vous prendre, vous.",walk:()=>trackDeath(73),use:()=>trackDeath(73)},
+    {name:'muret des stands',syn:['muret','mur'],rect:[0,77,236,20],at:[120,136],look:"Le muret des stands. Derrière, la piste. Devant, vous. Il vaudrait mieux que ça reste dans cet ordre.",use:()=>trackDeath(73),walk:()=>trackDeath(73),take:"Le muret est scellé dans le béton."},
+    {name:'stand Vortex',syn:['stand','garage vortex','vortex'],rect:[246,26,74,100],look:"Le stand Vortex. Leur voiture est déjà partie vers la grille. Avec son volant à elle.",walk:"Un mécanicien Vortex vous barre le passage en fronçant les sourcils. Vous faites demi-tour en sifflotant."},
+    {name:'caisses',syn:['caisse','caisses','7','sept','numero','boite','boites'],rect:[198,96,114,34],at:[204,140],
+      look:()=>S.F.crate?"Les caisses Vortex. La numéro 7 est ouverte, et vide.":"Des caisses de matériel Vortex, numérotées de 1 à 9."+(S.F.brunoCafe?" La numéro 7 est un peu à l'écart. Tiens, tiens.":""),
+      take:()=>{if(!S.F.otto)return"Otto : Hé ! Les pattes en bas, Lapin ! Ces caisses sont à Vortex.";
+        if(!S.F.brunoCafe)return"Neuf caisses identiques. Sans savoir laquelle fouiller, vous y serez encore à la remise des prix.";
+        if(S.F.crate)return"La caisse n°7 est vide. Vous laissez les chiffons gras à Vortex.";
+        return["Caisse numéro 7, comme disait Bruno. Vous soulevez le couvercle…",act(()=>{S.F.crate=1;beep([[200,.05],[150,.05]])}),wait(20),"Sous une pile de chiffons gras : le volant de Rico ! Vous le récupérez avec précaution.",act(()=>{addItem('volant');skill('volant')})]},
+      use:()=>SCENES.pitlane.hs[4].take()},
+    {name:'retour au paddock',syn:['paddock','sortie','retour','gauche'],rect:[0,100,14,95],at:[12,166],look:"Par là, on retourne au paddock.",walk:()=>[walk(-6,166,1),exitTo('paddock',318,166,290,168)]},
+    {name:'Otto',syn:['otto','mecanicien','moustache','homme'],actor:otto,vis:()=>!S.F.otto,at:[170,146],look:"Otto, mécanicien chez Vortex. Il monte la garde devant les caisses en sifflotant faux. Sa moustache a l'air d'avoir son propre avis sur tout.",take:"Otto pèse 110 kilos, dont 3 de moustache. Laissez tomber.",
+      talk:["Otto : Qu'est-ce que tu veux, Lapin ? Retourne à ton clapier.","Otto : Je ne bougerai pas d'ici. Ordre du patron. Je n'obéis qu'au patron."],
+      items:{casque:()=>radioTrick(),cafe:"Otto : Du café de chez Lapin ? Il est sûrement empoisonné. Non merci.",pass:"Otto : Oui, oui, tu as un pass. Bravo. Ça ne t'ouvre pas nos caisses."}}
+  ],
+  useAnywhere:{casque:()=>S.F.otto?null:radioTrick()}},
+// ---------------- Chapitre 5 : ingénieure de course ----------------
+muret:{walk:[10,146,300,49],cars:{y:70,s:.22},desc:"Le muret des stands, en pleine course. Devant vous, des écrans ; derrière, la piste ; au-dessus, des nuages noirs qui arrivent.",
+  bg:muretBg,dyn:(g,t)=>{if((t>>6)%3)R(g,95+((t>>5)%4)*36,63,4,2,12)},top:(g,t)=>{if(S.F.v_camion)rain(g,t)},
+  hs:[
+    {name:'piste',syn:['piste','circuit'],rect:[0,44,320,32],at:[60,148],look:"La piste d'Aldoria. Les voitures passent à 320 km/h à quelques mètres de vous.",walk:()=>trackDeath(72),use:()=>trackDeath(72)},
+    {name:'pupitre radio',syn:['pupitre','radio','ecrans','ecran','console','muret'],rect:[86,56,148,40],at:[160,148],look:"Les écrans du muret : chronos, positions, et le radar météo. Une grosse averse arrive dans deux tours. Rico est quatrième.",use:()=>stratCall(),items:{casque:()=>stratCall()}},
+    {actor:A('gianni',56,150,1),name:'Gianni',syn:['gianni','chef','homme'],look:"Gianni, devenu directeur sportif. Il se ronge les ongles en rythme avec le compte-tours.",
+      talk:()=>!S.F.m5?[act(()=>skill('m5')),"Gianni : Melwane ! Rico se plaint de vibrations à l'avant, et la pluie arrive dans deux tours.","Gianni : C'est toi son ingénieure de course. Trouve d'où viennent ces vibrations, les données sont dans le camion technique, à droite.","Gianni : Et vérifie que le stand, à gauche, a des pneus prêts. Puis appelle Rico depuis le pupitre."]:
+        !S.F.diag?"Gianni : Les vibrations, Melwane ! Le camion technique, à droite !":!S.F.tyres?"Gianni : Le stand est prêt ? Va voir Marco, à gauche.":"Gianni : Tout est prêt. À toi la radio !"},
+    EL('vers le stand',['stand','garage','gauche','box'],['stand',304,172,286,174],-1),
+    EL('vers le camion technique',['camion','donnees','droite','truck'],['camion',27,140,40,158],1)
+  ]},
+camion:{walk:[10,148,300,47],desc:"Le camion technique : une salle de données climatisée où l'on surveille 300 capteurs par voiture. Il y fait 18 °C et personne ne parle.",
+  bg:g=>room(g,{wall:8,wall2:0,floor:0,floor2:8,pat:'tiles',ceil:0,light:11}),
+  hs:[
+    DOOR(12,'MURET',['muret',314,170,290,170]),
+    {p:'screens',x:50,y:28,w:150,h:50,name:'télémétrie',syn:['telemetrie','ecrans','ecran','donnees','courbes','pression'],at:[120,150],look:"Des dizaines de courbes. En haut à gauche, celle de la pression du pneu avant gauche descend doucement, tour après tour.",
+      use:()=>S.F.diag?"Diagnostic déjà posé : crevaison lente à l'avant gauche.":quiz("La pression du pneu avant gauche perd 0,1 bar par tour, les trois autres sont stables, et Rico sent des vibrations. Diagnostic ?",[["Le capteur de pression est en panne.","Paolo : J'y ai pensé. Mais alors, d'où viendraient les vibrations ?"],["Une crevaison lente à l'avant gauche.",null],["Rico a pris du poids.","Paolo : Je lui dirai. Ou pas."]],[act(()=>skill('diag')),"Paolo : Crevaison lente, bien vu ! Il ne tiendra pas plus de trois ou quatre tours.","Paolo : Il faudra qu'il rentre. Vérifie avec le stand qu'ils ont des pneus prêts."])},
+    {p:'desk',x:60,y:106,c:7},{p:'desk',x:120,y:106,c:7},
+    {p:'shelf',x:250,y:62,name:'étagère',syn:['etagere','classeurs'],look:()=>S.F.rallonge?"Des classeurs de données des saisons passées.":"Des classeurs… et une rallonge électrique posée sur le dessus."},
+    {p:'it',it:'rallonge',x:258,y:46,dyn:1,vis:()=>!S.F.rallonge,name:'rallonge électrique',syn:['rallonge','cable','enrouleur'],look:"Une rallonge électrique de 25 mètres.",take:()=>got('rallonge',"Vous prenez la rallonge. Dans un camion de F1, il y a toujours une rallonge qui traîne.")},
+    {actor:A('paolo',210,148,-1),name:'Paolo',syn:['paolo','ingenieur','homme','donnees'],look:"Paolo, ingénieur données. Il rêve en courbes.",
+      talk:()=>!S.F.diag?"Paolo : Rico se plaint de vibrations. Regarde la télémétrie avec moi, je n'arrive pas à trancher.":"Paolo : Le stand doit préparer des pneus. Va voir Marco, à gauche du muret."}
+  ]},
+stand:{walk:[8,162,304,33],desc:"Le stand de la Scuderia Lapin, en pleine course. Vingt mécaniciens attendent, pistolets pneumatiques en main, comme des cow-boys avant un duel.",
+  bg:g=>SCENES.garage.bg(g),
+  hs:[
+    {name:'porte vers le muret',syn:['porte','muret','sortie','droite'],rect:[290,38,30,90],at:[300,172],look:"Par là, on rejoint le muret des stands.",exit:['muret',8,170,30,170]},
+    {p:'tires',x:100,y:122,dyn:1,bc:()=>S.F.tyres?12:9},{p:'tires',x:130,y:122,dyn:1,bc:()=>S.F.tyres?12:9},{p:'tires',x:160,y:122,dyn:1,bc:()=>S.F.tyres?12:9},
+    {name:'pneus intermédiaires',syn:['pneu','pneus','intermediaires','inters','couvertures','couverture'],rect:[100,122,86,35],at:[140,170],look:()=>S.F.tyres?"Les pneus intermédiaires chauffent dans leurs couvertures. Prêts !":"Les pneus intermédiaires, dans leurs couvertures chauffantes… froides. Les couvertures ne sont pas branchées !"},
+    {p:'generator',x:236,y:140,dyn:1,name:'générateur',syn:['generateur','groupe','prise'],look:()=>S.F.tyres?"Le générateur ronronne, la rallonge alimente les couvertures.":"Le générateur des couvertures chauffantes. Son câble est trop court pour atteindre les pneus. Il faudrait une rallonge.",
+      items:{rallonge:()=>[act(()=>{dropItem('rallonge');skill('tyres')}),"Vous branchez la rallonge entre le générateur et les couvertures. Les voyants passent au vert : les pneus chauffent !","Marco : Bien joué, ingénieure ! Les inters seront à bonne température dans deux minutes."]}},
+    {actor:A('marco',60,166,1),name:'Marco',syn:['marco','mecanicien','chef','homme'],look:"Marco, chef mécanicien. Il change quatre roues en 2 secondes et un lacet en 10 minutes.",
+      talk:()=>!S.F.diag?"Marco : On attend les ordres du muret. On ne sait même pas quels pneus préparer.":!S.F.tyres?"Marco : Des inters ? D'accord, mais nos couvertures sont froides : le générateur est trop loin. Il nous faudrait une rallonge.":"Marco : Pneus prêts. Dis à Rico de rentrer quand tu veux !"}
+  ]},
+podium:{walk:[10,172,300,23],desc:"Le podium ! La foule chante sous la pluie, le champagne coule, et Rico pleure de joie.",
+  bg:g=>podiumBg(g,'GRAND PRIX D ALDORIA'),top:confetti,
+  hs:[
+    {p:'podium',x:94,y:122,name:'podium',syn:['podium','marche'],look:"Trois marches. Rico est sur la plus haute. Pour la première fois de l'histoire de la Scuderia Lapin."},
+    {actor:A('rico',160,122,1,{pose:'cheer'}),name:'Rico',syn:['rico','pilote','homme'],look:"Rico Valtorta, vainqueur du Grand Prix d'Aldoria. Il ne s'en remet pas.",talk:"Rico : Melwane ! Sans ta stratégie, j'étais dans le mur ! Tu es la meilleure ingénieure du monde !"},
+    {actor:A('vx',116,138,1),name:'pilote Vortex',syn:['vortex','deuxieme'],look:"Le pilote Vortex, deuxième. Il sourit avec la bouche, pas avec les yeux.",talk:"Le pilote Vortex : Bravo… Grmbl."},
+    {actor:A('gr',204,148,-1),name:'pilote vert',syn:['vert','troisieme'],look:"Le pilote de l'écurie verte, troisième. Il est ravi d'être là.",talk:"Le pilote vert : Quelle course ! Votre stratégie était géniale."},
+    {p:'it',it:'coupe',x:262,y:154,dyn:1,vis:()=>!S.F.coupe5,name:'coupe des constructeurs',syn:['coupe','trophee'],look:"La coupe du vainqueur des constructeurs. C'est à l'équipe d'aller la chercher. C'est-à-dire à vous.",take:()=>[act(()=>skill('coupe5')),"Vous soulevez la coupe des constructeurs sous les vivats. Elle est lourde. Elle est magnifique.",act(()=>chapterEnd())]}
+  ]},
+// ---------------- Chapitre 6 : directrice technique ----------------
+direction:{walk:[10,148,300,47],desc:"Votre bureau de directrice technique. Une baie vitrée sur l'usine, un tableau blanc couvert de croquis, et sur la porte : MELWANE — DIRECTION TECHNIQUE.",
+  bg:g=>room(g,{wall:15,wall2:8,floor:6,floor2:'#884400',pat:'planks'}),
+  hs:[
+    DOOR(12,'CONSEIL',['conseil',297,140,280,158],{cond:()=>!S.F.m6&&"Mme Duval : Melwane, une minute, s'il vous plaît !"}),
+    {p:'window',x:50,y:30,w:70,h:40,usine:1,name:'baie vitrée',syn:['baie','fenetre','usine'],look:"Vue sur l'usine : 800 personnes qui attendent que vous leur disiez quoi construire. Aucune pression."},
+    {p:'board',x:130,y:34,w:60,h:32,name:'tableau blanc',syn:['tableau','croquis','concept'],look:()=>S.F.concept?"Le concept de la LR-12 : fond plat à tunnels Venturi, pontons creusés. Magnifique.":"Le tableau blanc. Vide. Il attend une idée de génie.",use:()=>concept(),items:{reglement:()=>concept()}},
+    {p:'desk',x:138,y:108},{p:'pc',x:142,y:92,s:1,l:14},
+    {p:'it',it:'reglement',x:164,y:93,dyn:1,vis:()=>!S.F.reglement,name:'règlement',syn:['reglement','fia','livre'],look:"Le nouveau règlement technique, encore sous plastique.",take:()=>got('reglement',"Vous prenez le nouveau règlement technique. 214 pages. Vous l'avez déjà lu trois fois.")},
+    {p:'cabinet',x:196,y:70,n:2,name:'vitrine',syn:['vitrine','coupe','trophee'],look:"Votre vitrine : la coupe des constructeurs d'Aldoria, et le trophée Formula Student de TRT. Il manque la plus belle."},
+    DOOR(240,'COMPOSITES',['compo',27,140,40,158],{cond:()=>!S.F.m6&&"Mme Duval : Melwane, une minute, s'il vous plaît !"}),
+    DOOR(284,'SIMULATEUR',['simu',27,140,40,158],{cond:()=>!S.F.m6&&"Mme Duval : Melwane, une minute, s'il vous plaît !"}),
+    {actor:A('duval',96,148,1),name:'Mme Duval',syn:['duval','patronne','femme','madame'],look:"Mme Duval, propriétaire de la Scuderia Lapin. Elle a racheté l'écurie pour un euro symbolique et a juré de la faire gagner.",
+      talk:()=>!S.F.m6?[act(()=>skill('m6')),"Mme Duval : Melwane, la voiture de l'an prochain doit gagner le championnat du monde. Pas finir quatorzième : gagner.","Mme Duval : Le règlement change, c'est notre chance. Il me faut un concept, un châssis, une voiture validée au simulateur…","Mme Duval : … et votre présentation devant le conseil d'administration. Au travail !"]:
+        "Mme Duval : Concept, châssis, simulateur, conseil. Dans cet ordre, de préférence."}
+  ]},
+compo:{walk:[10,148,300,47],desc:"L'atelier composites : une salle blanche où l'on découpe, drape et cuit le carbone. On y entre en combinaison et on en ressort fière.",
+  bg:g=>{room(g,{wall:15,wall2:7,floor:15,floor2:7,pat:'tiles',band:11});banner(g,'SALLE BLANCHE',16,11,0)},
+  hs:[
+    DOOR(12,'BUREAU',['direction',253,140,253,158]),
+    {p:'desk',x:52,y:108,c:7,name:'table de drapage',syn:['table','drapage','carbone','fibre'],look:"Des rouleaux de fibre de carbone pré-imprégnée. Ça ressemble à du tissu, ça coûte comme de l'or, et ça devient plus dur que l'acier."},
+    {p:'autoclave',x:150,y:60,dyn:1,name:'autoclave',syn:['autoclave','four','cuve'],at:[230,152],look:()=>S.F.cuisson&&!S.F.chassis?"L'autoclave cuit le châssis : 135 °C, 7 bars. Un voyant rouge clignote : NE PAS OUVRIR.":S.F.chassis?"L'autoclave est vide. Le châssis cuit est sur son chariot.":"Un autoclave : un énorme autocuiseur pour pièces en carbone.",
+      use:()=>S.F.cuisson&&!S.F.chassis?autoclaveDeath():"Il est vide pour l'instant.",take:"Il pèse douze tonnes."},
+    {actor:A('nadia',112,148,1),name:'Nadia',syn:['nadia','technicienne','femme'],look:"Nadia, cheffe de l'atelier composites. Elle drape le carbone comme d'autres font des origamis.",
+      talk:()=>S.F.chassis?"Nadia : Le châssis est démoulé : 38 kilos de carbone, rigide comme un rocher. Une merveille.":S.F.cuisson?"Nadia : La cuisson est lancée, ça prend quatre heures. Va faire autre chose et reviens. Et surtout, n'ouvre pas la porte !":"Nadia : Sans plan de drapage, je ne peux rien lancer. Il me faut le plan du châssis de la nouvelle voiture.",
+      items:{planlr12:()=>[ "Nadia : Le plan de la LR-12 ! Dernière vérification avant de lancer la cuisson.",quiz("Nadia : Quel cycle de cuisson pour notre carbone époxy ?",[["À fond, 300 °C, pour aller plus vite.","Nadia : À 300 °C, la résine brûle. On aurait un châssis en charbon de bois."],["Montée progressive jusqu'à 135 °C sous 7 bars, puis palier de deux heures.",null],["Au micro-ondes, trois minutes.","Nadia : Très drôle. Non."]],[act(()=>{dropItem('planlr12');skill('cuisson')}),"Nadia : Parfait. Je lance la cuisson. Quatre heures. N'ouvre surtout pas la porte !"])]}}
+  ]},
+simu:{walk:[10,148,300,47],desc:"Le simulateur : un cockpit de LR-12 monté sur vérins, face à un écran géant. Les pilotes y passent plus de temps que dans la vraie voiture.",
+  bg:g=>room(g,{wall:0,wall2:8,floor:8,pat:'concrete',ceil:0,light:9}),
+  hs:[
+    DOOR(12,'BUREAU',['direction',297,140,280,158]),
+    {p:'sim',x:100,y:58,dyn:1,name:'simulateur',syn:['simulateur','simu','cockpit'],look:"Le simulateur. Rico y enchaîne les tours d'un circuit virtuel, avec une concentration de moine."},
+    {name:'Rico',syn:['rico','pilote','homme','casque'],rect:[154,88,18,18],at:[170,150],look:"Rico, casque sur la tête, dans le cockpit du simulateur.",
+      talk:()=>!S.F.chassis?"Rico : Tant que le châssis n'est pas fabriqué, Tom ne peut pas charger les vraies données de la LR-12. Je tourne pour le plaisir.":S.F.setup?"Rico : Cette voiture est un rêve. On va tout gagner.":
+        quiz("Rico : La LR-12 sous-vire dans les virages lents : l'avant glisse tout droit. Tu changes quoi ?",[["Durcir la barre anti-roulis avant.","Rico : Pire ! Maintenant elle ne tourne plus du tout. On remet comme avant."],["Gonfler tous les pneus à fond.","Rico : J'ai l'impression de conduire un ballon de plage."],["Assouplir la barre anti-roulis avant, pour donner plus d'adhérence à l'avant.",null]],[act(()=>skill('setup')),"Tom modifie le réglage. Rico enchaîne un tour : 1,2 seconde plus rapide !","Rico : Elle tourne comme sur des rails ! Melwane, tu es une sorcière !"])},
+    {p:'console',x:222,y:98,name:'console',syn:['console'],look:"La console de Tom. Elle affiche la vitesse, l'appui, et le rythme cardiaque de Rico."},
+    {actor:A('tom',260,148,-1),name:'Tom',syn:['tom','ingenieur','homme'],look:"Tom, ingénieur simulateur. Il connaît chaque bosse de chaque circuit du monde.",talk:"Tom : Dis à Rico quel réglage changer, je l'applique en direct."}
+  ]},
+conseil:{walk:[10,148,300,47],desc:"La salle du conseil d'administration. Une table de douze mètres, des fauteuils en cuir et des actionnaires qui comptent chaque euro.",
+  bg:g=>room(g,{wall:6,wall2:0,floor:4,floor2:0,pat:'carpet'}),
+  hs:[
+    {p:'screen',x:110,y:26,w:100,h:44,name:'écran',syn:['ecran','presentation'],look:"L'écran de présentation affiche « LR-12 ». Il attend vos diapositives."},
+    {actor:A('spons',100,126,1),name:'actionnaire',syn:['actionnaire','sponsor'],look:"Un actionnaire. Il a l'air de calculer le coût de votre respiration.",talk:"L'actionnaire : Adressez-vous à M. Krämer, le président."},
+    {actor:A('kramer',160,126,1),name:'M. Krämer',syn:['kramer','president','conseil','homme'],look:"M. Krämer, président du conseil. Il dit « non » par défaut et « oui » une fois par an.",talk:()=>presentation()},
+    {actor:A('spons',220,126,-1,{hair:0,skin:'#8D5524'}),name:'actionnaire',syn:['actionnaire'],look:"Une actionnaire très concentrée sur sa calculatrice.",talk:"L'actionnaire : Je vous écoute. Enfin, M. Krämer vous écoute."},
+    {p:'table',x:60,y:118,w:200,fg:1,name:'table',syn:['table'],look:"Une table en noyer massif. Elle a coûté le prix d'un aileron avant."},
+    DOOR(284,'BUREAU',['direction',25,140,40,158])
+  ]},
+// ---------------- Chapitre 7 : le titre ----------------
+garnuit:{walk:[8,162,304,33],desc:"Le garage, la veille de la finale. Minuit passé. Tout le monde dort, sauf la LR-12… et vous.",
+  bg:g=>{SCENES.garage.bg(g);night(g)},
+  dyn:(g,t)=>{if(!S.F.mouchard&&(t>>4)%2)R(g,166,159,2,1,12)},
+  hs:[
+    {p:'car',x:100,y:132,s:.7,c:4,a:14,name:'LR-12',syn:['voiture','lr12','lr','monoplace','fond','led','boitier','mouchard'],look:()=>S.F.mouchard?"La LR-12, propre comme un sou neuf.":"La LR-12. Sous le fond plat, une minuscule LED rouge clignote. Ça, ce n'est pas d'origine !",
+      take:()=>S.F.mouchard?"Rien d'autre à prendre.":got('mouchard',"Vous décollez un petit boîtier aimanté sous le fond plat : un mouchard GPS ! Quelqu'un espionne vos réglages."),use:()=>SCENES.garnuit.hs[0].take()},
+    {name:'pneus',syn:['pneu','pneus','pile'],rect:[4,86,56,38],at:[40,168],look:()=>S.F.ottoSeen?"La pile de pneus. Plus personne derrière.":[act(()=>skill('ottoSeen')),"Derrière la pile de pneus, deux yeux brillent… et une moustache dépasse ! « Sortez de là ! »"]},
+    {actor:A('otto',60,168,1),vis:()=>S.F.ottoSeen,name:'Otto',syn:['otto','intrus','moustache','homme'],look:"Otto, l'ancien mécanicien de Vortex. Sa moustache a blanchi, mais elle a toujours son avis sur tout.",
+      talk:()=>S.F.otto7?"Otto : Gagnez demain. Pour moi. Et pour ma moustache.":["Otto : Ach ! Ne criez pas ! Je ne suis pas là pour saboter, je suis venu vous PRÉVENIR !","Otto : Vortex m'a viré après l'histoire du volant. Avant de partir, j'ai vu leur patron coller un mouchard sous votre voiture.","Otto : Et je sais autre chose : demain, Vortex ne fera qu'un seul arrêt, quoi qu'il arrive.",act(()=>skill('otto7')),"Vous gardez précieusement l'information. Et Otto gagne une invitation à la fête de demain soir."],
+      items:{mouchard:"Otto : Oui, c'est ça ! Gardez-le comme preuve pour les commissaires."}},
+    {p:'it',it:'ventilo',x:240,y:80,dyn:1,vis:()=>!S.F.ventilo,name:'ventilateur',syn:['ventilateur','ventilo','souffleur'],look:"Un gros ventilateur de refroidissement. Demain, il fera 38 °C sur la grille.",take:()=>got('ventilo',"Vous prenez le gros ventilateur. Demain, il fera chaud.")},
+    {name:'porte du garage',syn:['porte','sortie','dormir'],rect:[290,38,30,90],at:[300,172],look:"La porte. Votre lit vous attend, quelque part, très loin.",
+      walk:()=>!S.F.mouchard||!S.F.otto7?"Il se passe des choses bizarres ce soir. Inspectez le garage avant d'aller dormir.":!has('ventilo')&&!S.F.cool?"Vous pensez à la chaleur de demain sur la grille. Il y a un ventilateur sur l'établi…":["Vous confiez le mouchard aux commissaires et rentrez dormir quatre petites heures.","Le lendemain, 14 h 40. La grille de départ de la finale du championnat du monde.",exitTo('grille',20,170,60,170)]}
+  ]},
+grille:{walk:[10,150,300,45],desc:"La grille de départ de la finale. 38 °C, 120 000 spectateurs et un titre mondial qui se joue en 58 tours.",
+  bg:g=>{sky(g,{hz:30});crowd(g,0,20,320,40,12);R(g,0,58,320,4,15);ground(g,62,8,7,400);for(const[x,y]of[[40,92],[200,82],[120,150],[250,160]]){R(g,x,y,30,2,15);R(g,x,y,2,10,15)}},
+  dyn:(g,t)=>{if(!S.F.cool)for(let i=0;i<4;i++){const k=(t/3+i*9)%36;ell(g,150+i*6-k/4,132-k,2+k/12,2+k/12,7)}},
+  hs:[
+    {p:'car',x:104,y:116,s:.7,c:4,a:14,driver:1,name:'LR-12',syn:['voiture','lr12','lr','monoplace','pontons','moteur'],look:()=>S.F.cool?"La LR-12, au frais grâce au ventilateur. Prête à écrire l'histoire.":"La LR-12 en pole position. De la fumée sort des pontons : le moteur chauffe à l'arrêt sous ce soleil !",
+      use:"Le moteur chauffe. Il faudrait souffler de l'air frais dans les pontons.",items:{ventilo:()=>S.F.cool?"C'est fait.":[act(()=>{dropItem('ventilo');skill('cool')}),"Vous placez le ventilateur devant les pontons. La température d'eau redescend : 105, 95, 85 °C. Ouf."]}},
+    {name:'Rico',syn:['rico','pilote','casque'],rect:[150,104,20,14],at:[160,152],look:"Rico, sanglé dans la LR-12. Il ne voit que la piste.",
+      talk:()=>!S.F.cool?"Rico : Melwane, la température d'eau monte ! On va cuire avant même le départ !":
+        quiz("Les commissaires évacuent la grille. Un dernier mot pour Rico ?",[["« Respire. Tu es le meilleur, et la voiture aussi. »",null],["« Si tu gagnes, tu choisis la musique du camion toute l'année. »",null],["« Ne casse pas MA voiture. »",null]],["Rico lève le pouce. Vous filez au muret.",act(()=>skill('start')),"Les cinq feux rouges s'allument… et s'éteignent ! C'est parti pour 58 tours !",exitTo('muretf',160,170)])},
+    {actor:A('marco',250,152,-1),name:'Marco',syn:['marco','mecanicien','homme'],look:"Marco, avec la couverture chauffante sur l'épaule.",talk:"Marco : Pression des pneus parfaite. Le reste, c'est toi et Rico."},
+    {actor:A('hugo',40,160,1),name:'Hugo',syn:['hugo','trt','homme'],look:"Hugo ! Votre ancien coéquipier de TRT, en tee-shirt de l'école.",talk:"Hugo : Melwane ! Je suis venu avec toute l'équipe TRT, on est en tribune. Les étudiants ont fait une banderole avec ta tête dessus !"}
+  ]},
+muretf:{walk:[10,146,300,49],cars:{y:70,s:.22},desc:"Le muret, tour 50 sur 58. Rico est deuxième, à 4 secondes de la Vortex. Et soudain, des drapeaux jaunes partout : voiture de sécurité !",
+  bg:muretBg,dyn:(g,t)=>{if((t>>4)%2)R(g,0,40,320,2,14)},
+  hs:[
+    {name:'piste',syn:['piste','circuit'],rect:[0,44,320,32],at:[60,148],look:"La voiture de sécurité mène le peloton au ralenti. C'est le moment ou jamais.",walk:()=>trackDeath(72),use:()=>trackDeath(72)},
+    {name:'pupitre radio',syn:['pupitre','radio','ecrans','ecran','console','muret'],rect:[86,56,148,40],at:[160,148],look:"Tour 50 sur 58. Voiture de sécurité. Rico deuxième, la Vortex devant avec des pneus usés.",use:()=>finalCall(),items:{casque:()=>finalCall()}},
+    {actor:A('gianni',56,150,1),name:'Gianni',syn:['gianni','chef','homme'],look:"Gianni, blanc comme un linge.",talk:"Gianni : Voiture de sécurité ! C'est maintenant que le titre se joue, Melwane. C'est toi qui décides. Prends la radio !"},
+    {actor:A('duval',260,150,-1),name:'Mme Duval',syn:['duval','patronne','femme'],look:"Mme Duval, qui serre un chapelet de boulons porte-bonheur.",talk:"Mme Duval : Je vous fais confiance, Melwane. Totalement. Absolument. À peu près."}
+  ]},
+podiumf:{walk:[10,172,300,23],desc:"Le podium de la finale. Confettis, champagne, et une écurie qui n'avait jamais rien gagné… championne du monde.",
+  bg:g=>podiumBg(g,'CHAMPIONS DU MONDE'),top:confetti,
+  hs:[
+    {p:'podium',x:94,y:122,name:'podium',syn:['podium'],look:"Rico sur la plus haute marche. Champion du monde des pilotes. Et l'écurie, championne des constructeurs."},
+    {actor:A('rico',160,122,1,{pose:'cheer'}),name:'Rico',syn:['rico','pilote'],look:"Rico Valtorta, champion du monde. Il arrose tout ce qui bouge.",talk:"Rico : Championne ! On est champions ! Melwane, monte, c'est toi qui dois soulever le trophée !"},
+    {actor:A('vx',116,138,1),name:'pilote Vortex',syn:['vortex'],look:"Le pilote Vortex, deuxième. Il aurait dû s'arrêter.",talk:"Le pilote Vortex : Bien joué. La stratégie, c'était vous ? … Évidemment."},
+    {actor:A('gr',204,148,-1),name:'pilote vert',syn:['vert'],look:"Le pilote vert, troisième, toujours aussi ravi.",talk:"Le pilote vert : Quelle saison ! Bravo à toute l'équipe Lapin."},
+    {actor:A('gianni',40,184,1,{pose:'cheer'}),name:'Gianni',syn:['gianni'],look:"Gianni danse. Personne ne l'avait jamais vu danser.",talk:"Gianni : Tu te souviens de la petite étudiante avec ses gants thermiques ? Regarde-toi maintenant !"},
+    {actor:A('hugo',70,186,1,{pose:'cheer'}),name:'Hugo',syn:['hugo'],look:"Hugo, avec la banderole TRT.",talk:"Hugo : TRT ! TRT ! TRT !"},
+    {actor:A('otto',294,186,-1,{pose:'cheer'}),name:'Otto',syn:['otto'],look:"Otto, invité d'honneur. Sa moustache vibre de bonheur.",talk:"Otto : Wunderbar !"},
+    {p:'it',it:'coupe',x:262,y:154,dyn:1,vis:()=>!S.F.titre,name:'trophée mondial',syn:['trophee','coupe','monde'],look:"Le trophée du championnat du monde des constructeurs. Il brille plus que tout ce que vous avez jamais vu.",take:()=>[act(()=>skill('titre')),"Vous soulevez le trophée mondial. Le stade entier hurle votre nom. Quelque part en tribune, l'équipe TRT pleure de joie.",act(()=>ending())]}
+  ]}
+};
+// Fonctions de scénario
+function finCh1(){return["Vous tendez le dossier de conception à Hugo.","Hugo : 112 pages… et même une table des matières ! Melwane, tu es la meilleure responsable technique de l'histoire de TRT.","Hugo : J'envoie tout de suite. Il est 23 h 58. On est dans les temps !",act(()=>{dropItem('dossier');skill('ch1')}),act(()=>chapterEnd())]}
+function printDossier(){if(!S.F.paper)return"Le voyant clignote : « BAC VIDE ». Il faut du papier.";const m=['plan','rapport','freins'].filter(i=>!has(i));
+  if(S.F.dossier)return"Le dossier est déjà imprimé.";if(m.length)return"Il vous manque encore : "+m.map(i=>ITEMS[i].name).join(', ')+".";
+  return[act(()=>{['plan','rapport','freins'].forEach(dropItem);skill('dossier');addItem('dossier')}),"L'imprimante crache 112 pages en grondant. Vous reliez le tout : le dossier de conception est complet !","Il ne reste plus qu'à l'apporter à Hugo, à l'atelier."]}
+function sophieFix(){if(!(has('courbe')&&has('mesures')))return"Sophie : Il me faut les deux : la courbe de fatigue ET les mesures de soufflerie.";
+  return quiz("Sophie : La fissure démarre toujours dans l'angle vif, au pied du support, là où la charge est maximale. Ta proposition ?",[["Doubler l'épaisseur partout.","Sophie : Ça tiendrait, mais avec 800 grammes de plus. En F1, c'est un crime."],["Ajouter un congé de raccordement : un arrondi dans l'angle, pour répartir les contraintes.",null],["Peindre la pièce en rouge pour cacher les fissures.","Sophie : Je vais faire semblant de ne pas avoir entendu."]],
+    [act(()=>{dropItem('courbe');dropItem('mesures');skill('support')}),"Sophie : Un congé de raccordement. Simple, léger, efficace. Bravo !","Sophie : Gianni avait raison sur toi. Prépare ta valise : tu viens au prochain Grand Prix, comme ingénieure junior.",act(()=>chapterEnd())])}
+function plugCable(){return S.F.cable?"Le câble est bien branché.":[act(()=>skill('cable')),"Vous rebranchez le connecteur du capteur. Clic ! Sur la console, les courbes reprennent vie.","Yuki : Hé ! Les mesures sont revenues !"]}
+function radioTrick(){return["Vous vous cachez derrière un pilier, enfilez le casque radio et tournez la molette jusqu'à tomber sur la fréquence Vortex.","Vous (de votre voix la plus grave) : Otto, ici le patron. Au motorhome. TOUT DE SUITE.","Otto : Jawohl, patron ! J'arrive !",act(()=>{otto.tx=-20;otto.ty=150;otto.face=-1;skill('radio')}),until(()=>otto.x<=-14),act(()=>{S.F.otto=1}),"La voie est libre. Les caisses Vortex n'ont plus de gardien."]}
+function finale4(){return["Vous enclenchez le volant sur la colonne de direction. CLIC ! Ses écrans s'illuminent.",act(()=>{dropItem('volant');S.F.volantPose=1;skill('fin')}),
+  "Gianni : MELWANE ! Tu l'as retrouvé ! Où était-il ?","Vous : Dans une caisse chez Vortex. Disons que Bruno aime beaucoup le café.","Gianni : On réglera ça après la course. RICO ! EN VOITURE !",
+  act(()=>{S.F.driver=1;beep([[392,.1],[523,.1]])}),wait(50),act(()=>vroom(2.2)),until(()=>{carV+=.06;carX+=carV;return carX>340}),act(()=>{S.F.carGone=1}),wait(30),
+  "Rico prend le départ et termine 14e. Pour la Scuderia Lapin, c'est un triomphe. Et pour vous, le début d'une grande carrière.",act(()=>chapterEnd())]}
+function stratCall(){if(!S.F.diag)return"Avant d'appeler Rico, il faut comprendre ces vibrations. Les données sont dans le camion technique, à droite.";
+  if(!S.F.tyres)return"Si Rico rentre maintenant, il n'y a pas de pneus prêts au stand. Allez voir Marco, à gauche.";
+  if(!has('casque'))return"Il vous faut un casque radio.";if(S.F.strat)return"Rico est déjà rentré.";
+  return quiz("Rico (radio) : J'ai des vibrations à l'avant gauche et il commence à pleuvoir ! Je fais quoi ?",[["Reste en piste, on verra au prochain tour.","Gianni : Avec une crevaison lente et la pluie ? Il ne finira pas le tour. Réfléchis !"],["Rentre, on te met des slicks neufs.","Gianni : Des slicks sous la pluie ? On veut gagner, pas faire du patin à glace."],["Rentre ce tour-ci : pneus intermédiaires.",null]],
+    ["Rico : Compris, je rentre !",act(()=>skill('strat')),"L'arrêt dure 2,1 secondes. Rico ressort en tête, juste au moment où l'averse s'abat sur le circuit.","Tour après tour, il creuse l'écart pendant que les autres glissent sur leurs slicks.","Gianni : Il gagne ! IL GAGNE ! Melwane, c'est toi qui montes chercher la coupe des constructeurs !",exitTo('podium',30,186,60,184)])}
+function concept(){if(S.F.concept)return"Le concept de la LR-12 est au tableau. Il est parfait.";if(!has('reglement'))return"Avant de dessiner quoi que ce soit, il faut relire le nouveau règlement. Il est sur votre bureau.";
+  return quiz("Le nouveau règlement simplifie les ailerons et autorise à nouveau l'effet de sol. Quel concept dessinez-vous ?",[["Des ailerons énormes, comme avant.","Le règlement les interdit. Mme Duval n'aimerait pas payer l'amende."],["Un fond plat sculpté de tunnels Venturi : l'appui vient du dessous de la voiture.",null],["Une voiture à six roues.","C'est original. C'est aussi interdit depuis 1983."]],
+    [act(()=>{dropItem('reglement');skill('concept')}),"Vous dessinez au tableau la LR-12 : un fond sculpté de tunnels Venturi, des pontons creusés, un aileron arrière minimaliste.",...got('planlr12',"Vous imprimez le plan de drapage du châssis. Direction l'atelier composites !")])}
+function autoclaveDeath(){return[act(()=>{checkpoint=snap()}),"Vous tournez la grosse molette de la porte, juste pour jeter un œil…",act(()=>{flash=30;beep([[60,.6]],'sawtooth',.1)}),wait(40),act(()=>die("La porte de l'autoclave s'ouvre d'un coup : 7 bars et 135 °C vous propulsent jusqu'au parking.\nConseil : quand Nadia dit de ne pas ouvrir, on n'ouvre pas."))]}
+function presentation(){if(S.F.budget)return"M. Krämer : Construisez-la. Et gagnez.";if(!(S.F.concept&&S.F.chassis&&S.F.setup))return"M. Krämer : Revenez nous présenter la LR-12 quand elle sera conçue, construite et validée au simulateur. Pas avant.";
+  return["Vous présentez la LR-12 : concept, châssis, essais au simulateur. Les actionnaires ont arrêté de compter.",quiz("M. Krämer : Joli travail. Il vous reste 4 millions sous le plafond budgétaire. Vous les mettez où ?",[["Dans un motorhome plus grand que celui de Vortex.","M. Krämer : Le motorhome ne gagne pas de courses, madame."],["Dans des écrans plus grands pour le muret.","M. Krämer : Les écrans actuels font déjà la taille de ma cuisine."],["Dans le développement aérodynamique pendant la saison.",null]],
+    [act(()=>skill('budget')),"M. Krämer : Le conseil approuve à l'unanimité. Construisez-la. Et gagnez.","La LR-12 domine la saison. Le titre se jouera à la dernière course, au Grand Prix de Valmonte…",act(()=>chapterEnd())])]}
+function finalCall(){if(S.F.final)return"C'est fait.";if(!has('casque'))return"Il vous faut le casque radio.";
+  return quiz("Voiture de sécurité, tour 50 sur 58. La Vortex reste en piste avec des pneus usés, et Otto avait raison : elle ne s'arrêtera pas. Notre choix ?",[["On reste en piste, on garde la deuxième place.","Gianni : Deuxième derrière une Vortex ? On ne gagne pas un titre comme ça."],["On rentre : pneus tendres neufs pour les huit derniers tours.",null],["On rentre et on change le volant, pour la tradition.","Gianni : Très drôle. Le volant, cette fois, on le garde."]],
+    [act(()=>skill('final')),"Rico : Je rentre !","Arrêt en 1,9 seconde. Rico ressort troisième, avec des pneus tout neufs…","Tour 56 : il dépasse la voiture verte. Tour 57 : il se colle à la Vortex.","Dernier tour, dernier virage : Rico plonge à l'intérieur… ET PASSE !","Gianni : CHAMPIONS ! CHAMPIONS DU MONDE ! Melwane, tu l'as fait !",exitTo('podiumf',30,186,100,186)])}
+
+// ================= Chapitres =================
+const HELP="Choisissez une action en bas (clic droit pour passer à la suivante), puis cliquez dans le décor. Pour utiliser un objet, cliquez-le dans l'inventaire, puis sur sa cible.\nVous pouvez aussi taper vos ordres : « regarder voiture », « parler à Hugo », « donner plan à Garnier ».\nBloquée ? Le bouton Aide, sous l'écran, vous dit quoi faire.";
+const CH={
+ 1:{t:"L'équipe TRT",g:"Responsable technique, TRT",start:['atelier',150,176],items:[],
+   story:"Melwane est élève ingénieure et responsable technique de TRT, l'équipe Formula Student de son école. Son rêve : devenir ingénieure en Formule 1.\nPremière étape : boucler le dossier technique de la TRT-04 avant minuit.",
+   intro:["École d'ingénieurs, 18 h. Vous êtes Melwane, responsable technique de l'équipe Formula Student TRT.","Votre rêve : devenir ingénieure en Formule 1. Mais d'abord, il y a le dossier de conception à rendre ce soir. Et Hugo a l'air paniqué.",HELP],
+   goals:[['m1',"Parlez à Hugo, dans l'atelier : il a quelque chose d'urgent à vous dire."],['plan',"Le plan du châssis est punaisé au mur de l'atelier. Prenez-le."],['allen',"Fouillez la servante rouge de l'atelier : un outil pourrait servir au labo."],['fan',"Au labo aéro (porte du couloir), réparez la soufflerie : cliquez la clé Allen dans l'inventaire, puis la soufflerie."],['rapport',"Parlez à Inès, au labo aéro, et répondez à sa question sur le diffuseur."],['freins',"En salle info, montrez le plan du châssis au professeur Garnier : cliquez le plan, puis Garnier."],['ramette',"L'imprimante de la salle info n'a plus de papier. Une ramette attend sur le chariot du couloir."],['paper',"Mettez la ramette dans l'imprimante de la salle info."],['dossier',"Avec les trois documents en poche, utilisez l'imprimante de la salle info."],['ch1',"Apportez le dossier de conception à Hugo, dans l'atelier."]]},
+ 2:{t:"La compétition",g:"Responsable technique, TRT",start:['tente',150,172],items:[],
+   story:"Trois mois plus tard, l'équipe TRT débarque sur le circuit de Valmonte pour la compétition Formula Student. Soixante écoles, une seule gagnante.",
+   intro:["Compétition Formula Student, circuit de Valmonte. Votre dossier a été accepté !","Mais ce matin, Hugo revient du contrôle technique avec une tête d'enterrement."],
+   goals:[['m2',"Parlez à Hugo, sous la tente TRT."],['cle10',"Le répartiteur de freinage se règle avec une clé de 10. Fouillez la caisse à outils bleue de la tente."],['bias',"Utilisez la clé de 10 sur la TRT-04 pour régler le répartiteur de freinage."],['scrut',"Allez au contrôle technique (à droite de la tente) et parlez à Martha."],['design',"Le jury de design vous attend à gauche de la tente. Parlez à Mme Lindqvist."],['gants',"Sur la piste, quelque chose va brûler. Prenez les gants thermiques sur la table de la tente."],['bag',"Allez sur la piste (à droite du contrôle technique), regardez la TRT-04, puis utilisez les gants dessus."],['lettre',"Parlez à l'homme en polo rouge, au bord de la piste."]]},
+ 3:{t:"Stagiaire chez Lapin",g:"Stagiaire, Scuderia Lapin",start:['accueil',40,175],items:['lettre'],
+   story:"Grâce à la victoire de TRT, Melwane décroche un stage au bureau d'études de la Scuderia Lapin : une petite écurie de Formule 1 qui n'a jamais rien gagné.",
+   intro:["Premier jour de stage à l'usine de la Scuderia Lapin. Vous avez votre lettre de stage en poche et des papillons dans le ventre."],
+   goals:[['badge',"Donnez la lettre de stage à Clara, la réceptionniste."],['m3',"Passez le portique de droite et parlez à Sophie, au bureau d'études."],['clepupitre',"Au banc d'essai, Karim a perdu la clé du pupitre. Elle traîne sur un bureau du bureau d'études."],['test',"Utilisez la clé sur le pupitre du banc d'essai."],['cable',"À la soufflerie, regardez la maquette : un câble pend sous l'aileron arrière. Rebranchez-le."],['mesures',"Parlez à Yuki, à la soufflerie, pour récupérer les mesures."],['support',"Retournez voir Sophie avec la courbe de fatigue et les mesures, et proposez-lui une solution."]]},
+ 4:{t:"Le volant volé",g:"Ingénieure junior, Scuderia Lapin",start:['garage',150,180],items:[],
+   story:"Sophie a tenu parole : Melwane part au Grand Prix de Valmonte comme ingénieure junior. Quarante minutes avant le départ, une catastrophe frappe le garage…",
+   intro:["Grand Prix de Valmonte, dimanche, 13 h 20. Votre premier Grand Prix comme ingénieure junior.","Le départ est dans quarante minutes. Et Gianni, l'ingénieur en chef, s'arrache les derniers cheveux qui lui restent."],
+   goals:[['mission',"Parlez à Gianni, dans le garage."],['cafe',"Un thermos de café traîne sur l'établi. Ça pourrait réveiller quelqu'un."],['casque',"Le casque radio accroché au panneau à outils pourrait servir."],['bruno',"Dans le paddock, le vigile Bruno tombe de sommeil. Donnez-lui le café."],['pass',"Il faut un pass pour la voie des stands. Fouillez la poubelle du paddock."],['radio',"Dans la voie des stands, Otto garde les caisses. Utilisez le casque radio sur lui pour l'éloigner."],['volant',"Ouvrez la caisse numéro 7."],['fin',"Rapportez le volant au garage et installez-le sur la voiture."]]},
+ 5:{t:"Ingénieure de course",g:"Ingénieure de course de Rico",start:['muret',160,170],items:['casque'],
+   story:"Un an plus tard, Melwane est devenue l'ingénieure de course de Rico Valtorta. C'est sa voix qu'il entend à la radio pendant les courses.\nAujourd'hui, au Grand Prix d'Aldoria, la pluie menace…",
+   intro:["Grand Prix d'Aldoria, tour 31 sur 60. Vous êtes au muret des stands, casque sur les oreilles.","Rico est quatrième. Le ciel devient noir. Et Gianni vous fait de grands signes."],
+   goals:[['m5',"Parlez à Gianni, sur le muret."],['diag',"Dans le camion technique (à droite), utilisez la télémétrie pour comprendre les vibrations."],['rallonge',"Une rallonge électrique traîne sur l'étagère du camion technique."],['tyres',"Au stand (à gauche du muret), utilisez la rallonge sur le générateur des couvertures chauffantes."],['strat',"Sur le muret, utilisez le casque radio sur le pupitre pour donner la stratégie à Rico."],['coupe5',"Prenez la coupe des constructeurs, à droite du podium."]]},
+ 6:{t:"Directrice technique",g:"Directrice technique, Scuderia Lapin",start:['direction',160,176],items:[],
+   story:"Deux saisons plus tard, Melwane est nommée directrice technique de la Scuderia Lapin. Sa mission : concevoir la voiture qui gagnera enfin le championnat du monde.",
+   intro:["Votre premier jour comme directrice technique. Un bureau à votre nom, une baie vitrée, et Mme Duval, la patronne, qui vous attend déjà."],
+   goals:[['m6',"Parlez à Mme Duval, dans votre bureau."],['reglement',"Le nouveau règlement technique est sur votre bureau. Prenez-le."],['concept',"Utilisez le règlement sur le tableau blanc pour dessiner le concept de la LR-12."],['cuisson',"Apportez le plan de la LR-12 à Nadia, à l'atelier composites."],['chassis',"La cuisson prend quatre heures : quittez l'atelier composites, faites autre chose, puis revenez. Et n'ouvrez pas l'autoclave !"],['setup',"Au simulateur, parlez à Rico et réglez la voiture."],['budget',"Présentez la LR-12 au conseil d'administration : parlez à M. Krämer."]]},
+ 7:{t:"Le titre mondial",g:"Directrice technique, Scuderia Lapin",start:['garnuit',150,180],items:['casque'],
+   story:"La LR-12 a dominé la saison. Tout se joue à la dernière course, au Grand Prix de Valmonte.\nLa veille au soir, Melwane fait une dernière ronde au garage…",
+   intro:["Veille de la finale, minuit. Le garage est désert. Vous vérifiez la LR-12 une dernière fois…","… et vous avez l'impression de ne pas être seule."],
+   goals:[['mouchard',"Regardez la LR-12 de près : quelque chose clignote dessous. Prenez-le."],['ottoSeen',"Quelqu'un se cache dans le garage. Regardez la pile de pneus, à gauche."],['otto7',"Parlez à l'intrus."],['ventilo',"Demain, il fera très chaud sur la grille. Prenez le ventilateur sur l'établi."],['v_grille',"Sortez par la porte du garage pour aller dormir."],['cool',"Sur la grille, utilisez le ventilateur sur la LR-12."],['start',"Parlez à Rico avant le départ."],['final',"Au muret, utilisez le casque radio sur le pupitre pour choisir la stratégie."],['titre',"Prenez le trophée mondial, à droite du podium !"]]}
+};
+
+// ================= Moteur =================
+const $=id=>document.getElementById(id);
+const cv=$('scr'),g=cv.getContext('2d');g.imageSmoothingEnabled=false;
+const VERBS=[['walk','Marcher','crosshair'],['look','Regarder','zoom-in'],['take','Prendre','grab'],['use','Utiliser','pointer'],['talk','Parler','help']];
+const SC=()=>SCENES[S.scene];
+for(const id in SCENES)for(const h of SCENES[id].hs)if(h.p){const p=PR[h.p];h.w=h.w??(typeof p.w==='function'?p.w(h):p.w);h.h=h.h??(typeof p.h==='function'?p.h(h):p.h);h.x0=h.x}
+function fresh(){return{ch:1,scene:'atelier',F:{},inv:[],skill:0,done:{}}}
+function addItem(i){if(!has(i))S.inv.push(i);drawInv()}
+function dropItem(i){S.inv=S.inv.filter(x=>x!==i);if(item===i)setVerb('walk');drawInv()}
+let toastT=0;function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,1800)}
+
+let AC=null,soundOn=true;
+function ac(){if(!AC)try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}return AC}
+function beep(notes,type='square',vol=.04){if(!soundOn||!ac())return;let t=AC.currentTime+.01;
+  for(const[f,d]of notes){if(f){const o=AC.createOscillator(),v=AC.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(vol,t);v.gain.setValueAtTime(0,t+d*.9);o.connect(v).connect(AC.destination);o.start(t);o.stop(t+d)}t+=d}}
+function vroom(d=1.6){if(!soundOn||!ac())return;const t=AC.currentTime,o=AC.createOscillator(),v=AC.createGain();o.type='sawtooth';o.frequency.setValueAtTime(70,t);o.frequency.exponentialRampToValueAtTime(420,t+d);v.gain.setValueAtTime(.05,t);v.gain.linearRampToValueAtTime(0,t+d);o.connect(v).connect(AC.destination);o.start(t);o.stop(t+d)}
+
+function run(list,cs=false){Q=steps(list);cut=cs}
+function stepQ(){
+  while(Q.length){const s=Q[0];
+    if(s.t==='do'){Q.shift();s.f();continue}
+    if(s.t==='walk'){if(!s.go){target(s.x,s.y,s.free);s.go=1}if(hero.moving)return;Q.shift();continue}
+    if(s.t==='say'){if(!s.go){showMsg(s.text);s.go=1}if(msgOpen)return;Q.shift();continue}
+    if(s.t==='choice'){if(!s.go){showChoice(s);s.go=1}if(msgOpen)return;Q.shift();Q.unshift(...steps(s.res));continue}
+    if(s.t==='wait'){if(s.n-->0)return;Q.shift();continue}
+    if(s.t==='until'){if(!s.f())return;Q.shift();continue}
+  }cut=false}
+function fillBox(t){const box=$('msgbox');box.innerHTML='';const m=t.match(/^([A-ZÉÈ][^:\n]{0,30}) : /);
+  if(m){const b=document.createElement('b');b.textContent=m[1]+' : ';box.append(b,t.slice(m[0].length))}else box.append(t)}
+function showMsg(t){msgOpen=true;fillBox(t);const h=document.createElement('span');h.className='hint';h.textContent='▼';$('msgbox').append(h);$('msg').hidden=false}
+function showChoice(s){msgOpen=true;choiceOpen=true;fillBox(s.q);
+  s.opts.forEach((o,i)=>{const b=document.createElement('button');b.type='button';b.className='opt';b.textContent=(i+1)+'. '+o[0];b.addEventListener('click',e=>{e.stopPropagation();pick(s,i)});$('msgbox').append(b)});$('msg').hidden=false}
+function pick(s,i){const o=s.opts[i];s.res=o[1]===null?s.ok:[say(o[1]),quiz(s.q,s.opts,s.ok)];if(o[1]!==null)beep([[150,.15]]);choiceOpen=false;msgOpen=false;$('msg').hidden=true}
+function closeMsg(){if(!msgOpen||choiceOpen)return;msgOpen=false;$('msg').hidden=true}
+function target(x,y,free){const w=SC().walk;if(!free){x=Math.max(w[0],Math.min(w[0]+w[2],x));y=Math.max(w[1],Math.min(w[1]+w[3],y))}hero.tx=x;hero.ty=y;hero.moving=true}
+
+function snap(){return JSON.stringify({S,x:hero.x,y:hero.y})}
+function go(id,x,y,tx,ty,restore){
+  if(S.scene==='compo'&&id!=='compo'&&S.F.cuisson&&!S.F.chassis)skill('chassis');
+  S.scene=id;S.F['v_'+id]=1;hero.x=hero.tx=x;hero.y=hero.ty=y;hero.moving=false;hero.dead=false;killer=null;capFly=null;flash=0;
+  otto.x=188;otto.y=134;otto.tx=null;carX=100;carV=0;cars=[];
+  for(const h of SCENES[id].hs)if(h.x0!=null)h.x=h.x0;
+  if(!restore)checkpoint=JSON.stringify({S,x:tx??x,y:ty??y});
+  if(tx!=null)target(tx,ty,1)}
+function outfit(){const c=S.ch;hero.o={long:1,hair:RED,freckles:1,skin:'#FFD3B0',...(c<=2?{shirt:9,stripe:15,pants:1}:c<=5?{shirt:4,stripe:15,pants:0}:{shirt:15,stripe:4,pants:0}),headset:(c===5||c===7)?1:0}}
+function chapterEnd(){const n=S.ch+1;if(n>7)return ending();Q=[];showChapter(n)}
+function showChapter(n){started=false;$('chapn').textContent='Chapitre '+n;$('chapt').textContent=CH[n].t;$('chaps').textContent=CH[n].story;$('chap').hidden=false;$('chap').dataset.n=n;beep([[392,.1],[523,.1],[659,.2]])}
+function startChapter(n){S.ch=n;S.inv=CH[n].items.slice();outfit();const st=CH[n].start;go(st[0],st[1],st[2]);chapSnap=snap();drawInv();updBar();
+  ['title','chap','dead','end'].forEach(i=>$(i).hidden=true);closeMsg();started=true;save(true);run(CH[n].intro)}
+function ending(){Q=[];started=false;beep([[523,.12],[523,.12],[784,.12],[1047,.3],[784,.12],[1047,.4]]);S.skill=TOTAL;updBar();
+  $('endtxt').textContent="De la petite tente TRT au sommet du monde : Melwane, ancienne responsable technique d'une équipe Formula Student, a conduit la Scuderia Lapin au titre mondial des constructeurs.\nCompétences : 100 %. Merci d'avoir joué !";$('end').hidden=false;try{localStorage.removeItem(KEY)}catch(e){}}
+function die(t){beep([[392,.2],[330,.2],[262,.2],[196,.5]]);$('deadtxt').textContent=t;$('dead').hidden=false}
+const KEY='melwane-f1-sauvegarde';
+function save(auto){try{localStorage.setItem(KEY,JSON.stringify({v:1,S,x:hero.x,y:hero.y,chap:chapSnap}));if(!auto)run("Partie sauvegardée. Vous pourrez la reprendre avec le bouton Charger, ou depuis l'écran titre.");else toast('Sauvegarde automatique');refreshResume()}
+  catch(e){if(!auto)run("Impossible de sauvegarder dans ce navigateur (stockage local désactivé).")}}
+function readSave(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}}
+function load(){const d=readSave();if(!d){run("Aucune partie sauvegardée.");return}S=d.S;chapSnap=d.chap;outfit();go(S.scene,d.x,d.y,null,null,true);drawInv();updBar();Q=[];cut=false;
+  ['title','chap','dead','end'].forEach(i=>$(i).hidden=true);closeMsg();started=true;run(`Partie reprise : chapitre ${S.ch}, ${CH[S.ch].t}.`)}
+function refreshResume(){$('resume').hidden=!readSave()}
+
+// ---------- Rendu ----------
+const cache={};
+function layer(id,k){const key=id+k;if(!cache[key]){const c=document.createElement('canvas');c.width=320;c.height=200;const x=c.getContext('2d');const sc=SCENES[id];sc[k](x);if(k==='bg')for(const h of sc.hs)if(h.p&&!h.dyn&&!h.fg)PR[h.p].d(x,h.x,h.y,h);cache[key]=c}return cache[key]}
+const visible=h=>!h.vis||h.vis();
+const actorsOf=sc=>sc.hs.filter(h=>h.actor&&visible(h)).map(h=>h.actor);
+const hsRect=h=>h.actor?[h.actor.x-5,h.actor.y-27,11,28]:h.p?[h.x,h.y,h.w,h.h]:h.rect;
+function heroHs(){return{name:'Melwane',syn:['melwane','moi'],actor:hero,look:`C'est vous : Melwane. ${S.ch?CH[S.ch].g:''}. Cheveux roux, taches de rousseur et une calculatrice dans chaque poche.`,take:"Vous vous prenez en main. Moralement.",talk:"Vous vous parlez à vous-même. Le stress, sans doute."}}
+function hsList(){return SC().hs.filter(h=>h.name&&visible(h))}
+function hsAt(x,y){const list=hsList();const ord=[heroHs(),...list.filter(h=>h.actor).sort((a,b)=>b.actor.y-a.actor.y),...list.filter(h=>!h.actor).reverse()];
+  for(const h of ord){const r=hsRect(h);if(x>=r[0]&&x<r[0]+r[2]&&y>=r[1]&&y<r[1]+r[3])return h}return null}
+function draw(){const sc=SC();g.drawImage(layer(S.scene,'bg'),0,0);
+  if(sc.cars)for(const c of cars)car(g,c.x,sc.cars.y,sc.cars.s,c.c,c.a,{fs:sc.cars.fs});
+  sc.dyn&&sc.dyn(g,tick);
+  for(const h of sc.hs)if(h.p&&h.dyn&&visible(h))PR[h.p].d(g,Math.round(h.x),h.y,h);
+  if(sc.mid)g.drawImage(layer(S.scene,'mid'),0,0);sc.props&&sc.props(g,tick);
+  const list=[...actorsOf(sc),...(started||Q.length?[hero]:[])].sort((a,b)=>a.y-b.y);
+  for(const a of list){if(a===hero&&hero.dead){flat(g,hero.x,hero.y);continue}const w=a===hero?hero.moving:a.tx!=null;
+    person(g,a.x,a.y,{...a.o,walking:w},w?a.f:(a.o.pose||a.o.talk?tick>>3:0),a.face)}
+  for(const h of sc.hs)if(h.p&&h.fg&&visible(h))PR[h.p].d(g,h.x,h.y,h);
+  sc.top&&sc.top(g,tick);
+  if(killer)car(g,killer.x,killer.y,.26,5,15);if(capFly)R(g,capFly.x,capFly.y,5,2,RED);
+  if(flash>0){g.fillStyle=flash%4<2?'#FFFFFF':'#AAAAAA';g.fillRect(0,0,320,200);flash--}}
+function moveActor(a,sp){const dx=a.tx-a.x,dy=a.ty-a.y,d=Math.hypot(dx,dy);if(d<=sp){a.x=a.tx;a.y=a.ty;return true}a.x+=dx/d*sp;a.y+=dy/d*sp;if(Math.abs(dx)>.5)a.face=dx>0?1:-1;if(tick%6===0)a.f=(a.f+1)%4;return false}
+function update(){tick++;
+  if(hero.moving&&moveActor(hero,1.4)){hero.moving=false;hero.f=0}
+  if(otto.tx!=null&&moveActor(otto,2.6))otto.tx=null;
+  const sc=SC();if(sc.cars){if(tick%150===0||(cars.length===0&&tick%40===0&&Math.random()<.3))cars.push({x:-40,c:sc.cars.fs?[1,2,14,5,15][Math.floor(Math.random()*5)]:[4,2,9,14,13][Math.floor(Math.random()*5)],a:[15,0,15,1,15][Math.floor(Math.random()*5)]});
+    for(const c of cars)c.x+=sc.cars.fs?4:6;cars=cars.filter(c=>c.x<330)}
+  if(killer)killer.x+=8;if(capFly){capFly.y+=capFly.v;capFly.v+=.15;capFly.x+=1.5}
+  if(started)stepQ()}
+function loop(){requestAnimationFrame(loop);try{update();draw()}catch(e){console.error(e)}}
+
+// ---------- Interaction ----------
+function setVerb(v,it=null){verb=v;item=it;document.querySelectorAll('#verbs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v&&!it));
+  document.querySelectorAll('#inv button').forEach(b=>b.classList.toggle('on',b.dataset.i===it));
+  cv.style.cursor=it?'copy':VERBS.find(x=>x[0]===v)[2];updHover()}
+function face(h){if(h.actor&&h.actor!==hero)hero.face=h.actor.x>hero.x?1:-1;else{const r=hsRect(h);if(r){const cx=r[0]+r[2]/2;if(Math.abs(cx-hero.x)>4)hero.face=cx>hero.x?1:-1}}}
+function atOf(h){if(h.at)return h.at;const w=SC().walk;if(h.actor){const a=h.actor;return[a.x+(hero.x<a.x?-14:14),a.y+6]}const r=hsRect(h);return[r[0]+r[2]/2,w[1]+2]}
+function doExit(h){const c=h.cond&&h.cond();if(c)return c;const[sc,x,y,tx,ty]=h.exit;const ax=atOf(h)[0];const off=ax<25?-10:ax>295?330:null;return[...(off!=null?[walk(off,atOf(h)[1],1)]:[]),act(()=>go(sc,x,y,tx,ty))]}
+const DEF={take:"Vous ne pouvez pas prendre ça.",use:"Vous ne voyez pas comment utiliser ça.",talk:"Pas de réponse. C'est peut-être mieux ainsi."};
+function interact(v,h,it){
+  if(v==='look'&&!it){run(val(h.look)||"Rien de particulier.");return}
+  if(h.actor===hero){run(it?(ITEMS[it].alone||"Vous ne voyez pas quoi faire de ça sur vous-même."):val(h[v])||"");return}
+  const res=()=>{if(it)return h.items&&h.items[it]!=null?val(h.items[it]):h.actor?`${h.name} ne sait pas quoi faire de ça.`:"Ça ne mène à rien.";
+    if(h[v]!=null)return val(h[v]);if(h.exit&&(v==='walk'||v==='use'))return doExit(h);return DEF[v]};
+  const at=atOf(h);run([walk(at[0],at[1]),act(()=>{face(h);Q.unshift(...steps(res()))})])}
+function blocked(){return!started||['title','chap','dead','end'].some(i=>!$(i).hidden)}
+function clickAt(x,y){
+  if(cut||msgOpen||blocked())return;const h=hsAt(x,y);
+  if(item){if(h)interact('use',h,item);else{const u=SC().useAnywhere&&SC().useAnywhere[item]&&SC().useAnywhere[item]();run(u||"Rien ici ne réagit à ça.")}return}
+  if(verb==='walk'){if(h&&(h.walk||h.exit))interact('walk',h);else run([walk(x,y)]);return}
+  if(!h){run(verb==='look'?SC().desc:{take:"Il n'y a rien à ramasser ici.",use:"Il n'y a rien à utiliser ici.",talk:"Vous parlez dans le vide. Le vide ne répond pas."}[verb]);return}
+  interact(verb,h)}
+const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*320/r.width,(e.clientY-r.top)*200/r.height]};
+cv.addEventListener('pointerdown',e=>{if(e.button===2)return;ac();clickAt(...pos(e))});
+cv.addEventListener('contextmenu',e=>{e.preventDefault();if(item){setVerb('walk');return}const i=VERBS.findIndex(v=>v[0]===verb);setVerb(VERBS[(i+1)%VERBS.length][0])});
+let lastXY=null;
+function updHover(){if(!lastXY||!started){$('hover').innerHTML='&nbsp;';return}const h=hsAt(...lastXY);const vl=VERBS.find(v=>v[0]===verb)[1];
+  $('hover').textContent=item?`Utiliser ${ITEMS[item].name}${h?' sur '+h.name:''}`:h?`${vl} : ${h.name}`:vl}
+cv.addEventListener('pointermove',e=>{lastXY=pos(e);updHover()});
+cv.addEventListener('pointerleave',()=>{lastXY=null;updHover()});
+$('msg').addEventListener('pointerdown',e=>{if(choiceOpen)return;e.preventDefault();closeMsg()});
+document.addEventListener('keydown',e=>{if(choiceOpen&&/^[1-9]$/.test(e.key)){const b=$('msgbox').querySelectorAll('.opt')[+e.key-1];if(b){e.preventDefault();b.click()}return}
+  if(msgOpen&&(e.key==='Enter'||e.key==='Escape'||e.key===' ')){e.preventDefault();closeMsg()}});
+$('verbs').innerHTML=VERBS.map(v=>`<button type="button" data-v="${v[0]}">${v[1]}</button>`).join('');
+$('verbs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setVerb(b.dataset.v)});
+function drawInv(){const box=$('inv');box.querySelectorAll('button').forEach(b=>b.remove());
+  for(const i of S.inv){const b=document.createElement('button');b.type='button';b.dataset.i=i;b.title=ITEMS[i].name;b.setAttribute('aria-label',ITEMS[i].name);
+    const c=document.createElement('canvas');c.width=16;c.height=16;ITEMS[i].icon(c.getContext('2d'));b.append(c);box.append(b);
+    b.addEventListener('click',()=>{if(cut||msgOpen||blocked())return;if(verb==='look'&&!item){run(ITEMS[i].look);return}item===i?setVerb('walk'):setVerb('use',i)})}
+  setVerb(verb,S.inv.includes(item)?item:null)}
+
+// ---------- Analyseur de commandes ----------
+const VMAP={look:['regarder','voir','examiner','observer','lire','inspecter','r','l','regarde','examine'],take:['prendre','ramasser','attraper','recuperer','fouiller','voler','prends','fouille','decrocher'],
+  talk:['parler','discuter','demander','interroger','dire','saluer','parle','bonjour'],use:['utiliser','ouvrir','donner','mettre','installer','poser','enjamber','traverser','boire','appeler','badger','montrer','actionner','utilise','donne','ouvre','installe','pousser','escalader','brancher','reparer','imprimer','presenter','regler'],
+  walk:['aller','marcher','sortir','entrer','va','vas','avancer','partir']};
+function parse(raw){
+  const n=raw.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();if(!n)return;
+  const w=n.split(' ');
+  if(['inventaire','inv','i'].includes(n))return run(S.inv.length?"Vous avez : "+S.inv.map(i=>ITEMS[i].name).join(', ')+'.':"Vos poches sont vides.");
+  if(['aide','help','?','indice'].includes(n))return showHelp();
+  if(['sauver','sauvegarder','save'].includes(n))return save();
+  if(['charger','load','restaurer'].includes(n))return load();
+  if(['score','competences'].includes(n))return run(`Compétences : ${pct()} %.`);
+  const v=Object.keys(VMAP).find(k=>VMAP[k].includes(w[0]));
+  const hit=s=>s.includes(' ')?n.includes(s):w.includes(s)||w.includes(s+'s');
+  const sc=SC(),it=S.inv.find(i=>ITEMS[i].syn.some(hit));
+  const v0=Object.keys(VMAP).find(k=>VMAP[k].includes(w[0]));const hs=hsList().sort((a,b)=>v0==='walk'?(!!(b.exit||b.walk)-!!(a.exit||a.walk)):(!!b.actor-!!a.actor)).find(h=>h.syn&&h.syn.some(hit)&&!(it&&ITEMS[it].syn.some(s=>h.syn.includes(s)&&!h.syn.some(t=>t!==s&&hit(t)))));
+  if(!v)return run("Je ne connais pas ce verbe. Essayez : regarder, prendre, utiliser, donner, parler, aller.");
+  if(it&&v==='look'&&!hs)return run(ITEMS[it].look);
+  if(it&&(v==='use'||v==='talk')){if(hs)return interact('use',hs,it);const u=sc.useAnywhere&&sc.useAnywhere[it]&&sc.useAnywhere[it]();return run(u||ITEMS[it].alone||"Utiliser ça sur quoi ?")}
+  if(hs)return v==='walk'&&!hs.walk&&!hs.exit?run([walk(...atOf(hs))]):interact(v,hs);
+  if(v==='look'&&w.length===1)return run(sc.desc);
+  run("Vous ne voyez rien de tel ici.")}
+$('cmd').addEventListener('submit',e=>{e.preventDefault();const t=$('cmdin').value;$('cmdin').value='';if(blocked())return;if(msgOpen){closeMsg();return}if(cut)return;ac();parse(t)});
+
+// ---------- Boutons ----------
+function showHelp(){if(blocked()){return}const c=CH[S.ch];const gl=c.goals.find(x=>!S.F[x[0]]);
+  run(`Chapitre ${S.ch} — ${c.t}\nObjectif : ${gl?gl[1]:"Vous avez tout fait ici. Profitez-en pour explorer !"}`)}
+$('help').addEventListener('click',()=>{if(msgOpen||cut)return;showHelp()});
+$('save').addEventListener('click',()=>{if(blocked()||msgOpen||cut)return;save()});
+$('load').addEventListener('click',()=>{if(msgOpen&&!choiceOpen)closeMsg();if(choiceOpen)return;load()});
+$('start').addEventListener('click',()=>{ac();S=fresh();cars=[];showChapter(1)});
+$('resume').addEventListener('click',()=>{ac();load()});
+$('chapgo').addEventListener('click',()=>startChapter(+$('chap').dataset.n));
+$('again').addEventListener('click',()=>{S=fresh();updBar();showChapter(1);$('end').hidden=true});
+$('restore').addEventListener('click',()=>{const c=JSON.parse(checkpoint);S=c.S;outfit();go(S.scene,c.x,c.y,null,null,true);drawInv();updBar();$('dead').hidden=true;Q=[];cut=false});
+$('restartch').addEventListener('click',()=>{const c=JSON.parse(chapSnap);S=c.S;outfit();go(S.scene,c.x,c.y);drawInv();updBar();$('dead').hidden=true;Q=[];cut=false;run(CH[S.ch].intro)});
+$('snd').addEventListener('click',()=>{soundOn=!soundOn;$('snd').textContent='Son : '+(soundOn?'oui':'non')});
+S=fresh();S.scene='pitlane';S.ch=0;refreshResume();drawInv();updBar();loop();
+window.__melwane={get S(){return S},get busy(){return Q.length>0||hero.moving}};
+}
+</script>
+</body>
+</html>
