@@ -460,7 +460,7 @@ const ITEMS={
   fusgrille:{name:'vieux fusible grillé',syn:['grille','vieux fusible','ancien'],look:"Le fusible grillé de Mme Lemoine : un vieux modèle 32 A en porcelaine, noirci comme une tartine oubliée. On n'en fabrique plus depuis 1985."},
   fusible:{name:'fusible 32 A',syn:['fusible','neuf','32'],look:"Un fusible 32 A en porcelaine, du même vieux modèle. Neuf, ou presque : il a dormi quarante ans dans la cave de Jeannot."},
   biere:{name:'bière',syn:['biere','pression','demi','verre'],look:"Une pression bien fraîche, avec deux doigts de mousse. Celle de la journée : vous conduisez.",alone:"Vous attendez les copains pour trinquer. On ne boit pas seul au Corot."},
-  adaptateur:{name:'adaptateur péritel',syn:['adaptateur','peritel','cable','convertisseur'],look:"L'adaptateur péritel vers HDMI, prêté à Fred il y a six mois. Indispensable pour brancher une console d'époque sur une télé moderne."},
+  adaptateur:{name:'adaptateur péritel',syn:['adaptateur','peritel','cable','convertisseur'],look:"L'adaptateur péritel vers HDMI, prêté à PhiPhi il y a six mois. Indispensable pour brancher une console d'époque sur une télé moderne."},
   carte:{name:'carte de Mme Lemoine',syn:['carte','adresse','courriel','mail'],look:"Une carte écrite à la main : « Josiane LEMOINE — josiane.lemoine@courriel.fr ». Attention : Josiane avec un seul N."},
   multiprise:{name:'multiprise',syn:['multiprise','rallonge','bloc'],look:"Une multiprise six prises avec interrupteur. Un électricien en a toujours une de trop."},
   console:{name:'console Mégaboîte',syn:['console','megaboite','boite'],look:"La Mégaboîte 16 bits, achetée d'occasion en 1993 avec votre premier salaire d'apprenti. Elle marche encore. Elle marchera toujours."},
@@ -488,14 +488,17 @@ Object.assign(ICONS,XI);for(const k in XI)if(ITEMS[k])ITEMS[k].icon=XI[k];
 const LK={
   xavier:{hair:'#5a3a22',beard:'#5a3a22',shirt:'#24478f',stripe:'#f6c933',pants:'#2b2d33',skin:'#f0c09a',shoes:'#6b4a2a'},
   lemoine:{hair:'#d9dce1',bun:1,glasses:1,shirt:'#8b3a8f',pants:'#5d6169',skin:'#f4cfb0'},
-  momo:{cap:'#3f8f45',beard:'#2b1d14',hair:'#2b1d14',shirt:'#ef6b5f',pants:'#3a3d45',skin:'#c68642'},
-  fred:{hair:'#e0b23a',pony:1,glasses:1,shirt:'#2a9aa3',pants:'#24478f'},
+  chris:{cap:'#3f8f45',beard:'#2b1d14',hair:'#2b1d14',shirt:'#ef6b5f',pants:'#3a3d45',skin:'#c68642'},
+  phiphi:{bald:1,glasses:1,beard:'#8a6a4a',shirt:'#2a9aa3',pants:'#24478f'},
+  guidza:{hair:'#1d1b1a',mustache:'#1d1b1a',shirt:'#e0b23a',vest:'#3a3d45',pants:'#5a3620',skin:'#e8b48a'},
   jeannot:{bald:1,mustache:'#9aa0a8',shirt:'#f8f6f0',apron:'#22242a',pants:'#22242a',skin:'#f2b48c'},
   gabin:{kid:1,hair:'#c98a3a',freckles:1,shirt:'#c7282b',stripe:'#f6c933',pants:'#24478f'}
 };
 const A=(k,x,y,face=1,ex={})=>({x,y,face,f:0,o:{...LK[k],...ex}});
 const hero={x:150,y:180,tx:150,ty:180,moving:false,face:1,f:0,dead:false,o:{}};
 const lemoine=A('lemoine',248,152,-1),gabin=A('gabin',196,156,-1);
+const chris=A('chris',78,148,1),phiphi=A('phiphi',138,148,-1),guidza=A('guidza',162,150,-1);
+const chrisD=A('chris',96,156,1),phiphiD=A('phiphi',170,156,-1),guidzaD=A('guidza',38,168,1);
 
 // ================= Script =================
 let S,checkpoint=null,chapSnap=null,verb='walk',item=null,tick=0,started=false;
@@ -510,7 +513,7 @@ function got(i,t){return[act(()=>{addItem(i);skill(i)}),t]}
 
 // Barème de la jauge de réputation
 const AW={appel:2,caisse:1,cles:1,lemoine:2,notes:2,lampe:1,lumiere:1,diag:3,coupe:2,fusgrille:1,
-  biere:2,amis:2,adaptateur:1,sage:2,deal:1,juke:4,fusible:1,pose:2,courant:4,carte:1,
+  biere:2,amis:2,adaptateur:1,sage:2,guidza:1,portes:2,pivot:3,charge:2,deal:1,juke:4,fusible:1,pose:2,courant:4,carte:1,
   devis:4,box:2,envoi:3,multiprise:1,multi:1,console:1,consolePosee:1,peritel:2,manette:1,manettes:1,cartouche:2,cartOk:1,jeu:5};
 const TOTAL=Object.values(AW).reduce((a,b)=>a+b,0);
 function skill(k){S.F[k]=1;if(S.done[k]||!AW[k])return;S.done[k]=1;S.skill+=AW[k];updBar();beep([[523,.07],[659,.07],[784,.07],[1047,.14]]);toast(`Réputation +${Math.round(AW[k]/TOTAL*100)||1} %`)}
@@ -562,8 +565,8 @@ jukebox:{w:32,h:54,d:(g,x,y)=>{soft(g,x+16,y+54,18,2,.35);const on=S.F.juke;g.be
   if(on){glow(g,x+16,y+16,22,'#ffd59a',.35);for(let k=0;k<3;k++){const p=((tick/50)+k/3)%1;g.save();g.globalAlpha=1-p;txt(g,k%2?'♫':'♪',x+28+p*10+k*3,y-2-p*16,'#ffd23f',1.2,{w:700,st:.4});g.restore()}}
   else{g.beginPath();g.moveTo(x+30,y+50);g.bezierCurveTo(x+38,y+52,x+40,y+48,x+44,y+53);stroke(g,.8,INK);rr(g,x+43,y+52,3,2,.4,'#5d6169',.3)}}},
 table2:{w:30,h:36,d:(g,x,y)=>{soft(g,x+15,y+36,14,1.8,.35);box(g,x+13.5,y+4,3,30,'#3a3d45',{r:.3});ell(g,x+15,y+35,8,1.8,'#3a3d45',.35);ell(g,x+15,y+3,15,3.2,lg(g,0,y,0,y+6,[[0,'#c48a52'],[1,'#8a5a33']]),.45);
-  if(S.F.amis)for(const gx of[x+6,x+13,x+20]){poly(g,[[gx,y-5],[gx+4,y-5],[gx+3.6,y+2],[gx+.4,y+2]],'#f0b43a',.3);ell(g,gx+2,y-5,2.2,.9,'#fffdf2',.25)}
-  else{poly(g,[[x+8,y-5],[x+12,y-5],[x+11.6,y+2],[x+8.4,y+2]],'#f0b43a',.3);ell(g,x+10,y-5,2.2,.9,'#fffdf2',.25);poly(g,[[x+17,y-5],[x+21,y-5],[x+20.6,y+2],[x+17.4,y+2]],'#f0b43a',.3);ell(g,x+19,y-5,2.2,.9,'#fffdf2',.25)}}},
+  if(S.F.amis)for(const gx of[x+3,x+10,x+17,x+24]){poly(g,[[gx,y-5],[gx+4,y-5],[gx+3.6,y+2],[gx+.4,y+2]],'#f0b43a',.3);ell(g,gx+2,y-5,2.2,.9,'#fffdf2',.25)}
+  else for(const gx of[x+6,x+13,x+20]){poly(g,[[gx,y-5],[gx+4,y-5],[gx+3.6,y+2],[gx+.4,y+2]],'#f0b43a',.3);ell(g,gx+2,y-5,2.2,.9,'#fffdf2',.25)}}},
 cuisine:{w:110,h:40,d:(g,x,y)=>{for(let j=0;j<4;j++)for(let i=0;i<11;i++)rr(g,x+i*10,y+j*4.5,10,4.5,.2,(i+j)%2?'#f3f0e6':'#e3eef0',.2);
   for(const sx of[x+30,x+72]){rr(g,sx,y+4,7,7,1,'#f8f6f0',.35);ell(g,sx+2.3,y+7.5,.5,.8,INK);ell(g,sx+4.7,y+7.5,.5,.8,INK);g.beginPath();g.moveTo(sx+3.5,y+11);g.quadraticCurveTo(sx+5,y+15,sx+2,y+17);stroke(g,.5,'#c7282b')}
   soft(g,x+55,y+40,56,2.2,.3);box(g,x,y+18,110,22,'#5e8f9a',{r:.4});for(let i=1;i<5;i++)line(g,x+i*22,y+19,x+i*22,y+39,INK,.35);for(let i=0;i<5;i++)rr(g,x+i*22+8,y+22,6,1.2,.5,'#d9dce1',.2);
@@ -596,6 +599,15 @@ etagere:{w:46,h:74,d:(g,x,y)=>{soft(g,x+23,y+74,25,2,.3);box(g,x,y,46,74,'#5a362
 canape:{w:80,h:40,d:(g,x,y)=>{soft(g,x+40,y+40,44,2.6,.4);rr(g,x+2,y,76,22,4,lg(g,0,y,0,y+22,[[0,'#d96a3c'],[1,'#a8472a']]),.5);rr(g,x,y+16,80,18,3,lg(g,0,y+16,0,y+34,[[0,'#e07a48'],[1,'#a8472a']]),.5);for(const cx of[x+6,x+28,x+50])rr(g,cx,y+12,24,10,3,'#e88a58',.4);
   rr(g,x-3,y+10,9,26,3,'#b8542e',.45);rr(g,x+74,y+10,9,26,3,'#b8542e',.45);for(const lx of[x+4,x+72])rr(g,lx,y+34,4,5,.6,'#3a2a1a',.3);if(!S.F.manette){g.save();g.translate(x+20,y+9);g.rotate(.4);g.scale(.6,.6);XI.manette(g);g.restore();rr(g,x+16,y+11,20,8,3,'#e88a58',.4)}}},
 box:{w:16,h:8,d:(g,x,y)=>{soft(g,x+8,y+8,9,1,.3);rr(g,x,y,16,8,1.6,'#f4f4f2',.4);for(let i=0;i<4;i++){const ok=S.F.box||i<2,c=ok?'#3bd16f':(i===3&&(tick>>4)%2?'#ff4a3a':'#6b2a2a');ell(g,x+3+i*3.2,y+5.4,.7,.7,c,.2);if(ok||c==='#ff4a3a')glow(g,x+3+i*3.2,y+5.4,2.4,c,.5)}}},
+armoire:{w:46,h:60,d:(g,x,y)=>{if(S.F.charge)return;const out=S.F.pivot,ax=x,ay=out?y+30:y,nod=S.F.portes;
+  if(nod){for(const[dx,r]of[[200,-.08],[212,.06]]){g.save();g.translate(dx,148);g.rotate(r);soft(g,9,0,11,1.4,.3);box(g,0,-48,18,48,'#8a5a33',{r:.5});rr(g,3,-44,12,18,.6,'#7a4a28',.35);rr(g,3,-22,12,18,.6,'#7a4a28',.35);g.restore()}}
+  soft(g,ax+23,ay+60,26,2.2,.4);g.save();if(!out){g.translate(ax+23,ay+60);g.rotate(-.04);g.translate(-ax-23,-ay-60)}
+  rr(g,ax,ay+6,46,54,.6,lg(g,ax,0,ax+46,0,[[0,'#7a4a28'],[.5,'#a8713f'],[1,'#6e4322']]),.5);
+  if(!nod){g.beginPath();g.moveTo(ax-3,ay+8);g.quadraticCurveTo(ax+23,ay-8,ax+49,ay+8);g.closePath();fillInk(g,'#8a5a33',.5);ell(g,ax+23,ay+4,5,3,'#6e4322',.35)}
+  if(nod){rr(g,ax+3,ay+9,40,40,.4,'#3a2414',.4);for(let k=1;k<3;k++)R(g,ax+3,ay+9+k*13,40,1.6,'#8a5a33');rr(g,ax+6,ay+26,8,6,.4,'#e8e4d8',.25);rr(g,ax+28,ay+12,10,8,.4,'#c7282b',.25)}
+  else{for(const dx of[3,24]){rr(g,ax+dx,ay+9,19,40,.5,'#8a5a33',.4);rr(g,ax+dx+3,ay+13,13,14,1.4,'#7a4a28',.35);rr(g,ax+dx+3,ay+31,13,14,1.4,'#7a4a28',.35);ell(g,ax+dx+9.5,ay+20,3,2,'#a8713f',.25)}ell(g,ax+21,ay+29,.9,1.4,'#e0b23a',.3);ell(g,ax+25,ay+29,.9,1.4,'#e0b23a',.3)}
+  box(g,ax,ay+49,46,8,'#7a4a28',{r:.4});rr(g,ax+16,ay+51.5,14,2.6,.6,'#5a3620',.3);for(const fx of[ax+2,ax+40])R(g,fx,ay+57,4,3,'#5a3620');g.restore();
+  if(!out){for(const sx of[x-4,x+50]){star(g,sx,y+24+(tick>>4)%2*4,1.3)}txt(g,'COINCÉE !',x-22,y+14,'#ffd23f',1.1,{al:'center',f:'Bangers',w:400,st:.6})}}},
 ordi:{w:24,h:18,d:(g,x,y)=>{box(g,x+10.5,y+15,3,3,'#3a3d45',{r:.2,lw:.3});rr(g,x+6,y+17.2,12,1.6,.5,'#55585f',.3);rr(g,x,y,24,16,1,'#2a2c33',.45);
   if(S.F.envoi){R(g,x+1.4,y+1.4,21.2,13,'#e8f7ea');txt(g,'ENVOYÉ',x+12,y+3,'#2f9e44',.75,{al:'center',w:700});g.beginPath();g.moveTo(x+8,y+10);g.lineTo(x+11,y+12.5);g.lineTo(x+16,y+7.5);stroke(g,.9,'#2f9e44')}
   else if(S.F.devis){R(g,x+1.4,y+1.4,21.2,13,'#ffffff');txt(g,'DEVIS',x+12,y+2,'#24478f',.6,{al:'center',w:700});for(let i=0;i<4;i++)line(g,x+4,y+6+i*2,x+20-(i%2)*4,y+6+i*2,'#9aa0a8',.35)}
@@ -722,12 +734,38 @@ corot:{walk:[10,150,300,45],desc:"Le Corot, votre bar de toujours : du bois pati
     {name:'comptoir',syn:['comptoir','zinc','pompe','tireuse'],rect:[176,92,144,40],at:[246,152],look:"Le comptoir en bois, poli par trente ans de coudes. La tireuse brille comme un trophée.",talk:()=>talkJeannot()},
     {id:'jeannot',name:'Jeannot',syn:['jeannot','patron','barman','jean'],rect:[248,56,28,18],at:[262,152],look:"Jeannot, patron du Corot depuis 1991. Moustache, tablier noir et un torchon éternellement sur l'épaule.",take:"Jeannot pèse 110 kilos. Et il est de l'autre côté du comptoir.",
       talk:()=>talkJeannot(),items:{fusgrille:()=>askFuse(),caisse:"Jeannot : Range tes outils, Xavier, ici c'est un bar.",biere:"Jeannot : Elle est pour toi, celle-là ! Va trinquer avec les copains."}},
-    {p:'table2',x:98,y:110,name:'mange-debout',syn:['table','mange','debout','verres'],look:()=>S.F.amis?"Trois demis presque vides et des cacahuètes. La vie est belle.":"Le mange-debout des copains, avec leurs deux demis.",items:{biere:()=>trinquer()}},
-    {actor:A('momo',86,148,1),name:'Momo',syn:['momo','copain','ami','amis','casquette'],look:"Momo, carrossier et meilleur ami depuis la maternelle. Sa casquette verte ne le quitte jamais, même sous la douche, d'après lui.",
-      talk:()=>talkFriends('Momo'),items:{biere:()=>trinquer()}},
-    {actor:A('fred',140,148,-1),name:'Fred',syn:['fred','copain','ami','amis','lunettes'],look:"Fred, prof de techno, collectionneur de câbles et de jeux vidéo. Il vous emprunte des choses et les rend six mois plus tard.",
-      talk:()=>talkFriends('Fred'),items:{biere:()=>trinquer()}},
-    EL('sortie',['sortie','dehors','porte','camionnette','rue'],null,-1,{walk:()=>!S.F.amis?"Momo : Hé ! Tu pars sans trinquer avec nous ?! Une seule, juste une !":drive(),use:()=>!S.F.amis?"Momo : Hé ! Tu pars sans trinquer avec nous ?! Une seule, juste une !":drive(),look:"La porte du Corot. La camionnette est garée devant."})
+    {p:'table2',x:98,y:110,name:'mange-debout',syn:['table','mange','debout','verres'],look:()=>S.F.amis?"Quatre demis presque vides et des cacahuètes. La vie est belle.":"Le mange-debout des copains, avec leurs trois demis.",items:{biere:()=>trinquer()}},
+    {actor:chris,name:'Chris',syn:['chris','copain','ami','amis','casquette'],look:"Chris, votre meilleur ami depuis la maternelle. Sa casquette verte ne le quitte jamais, même sous la douche, d'après lui.",
+      talk:()=>talkFriends('Chris'),items:{biere:()=>trinquer()}},
+    {actor:phiphi,name:'PhiPhi',syn:['phiphi','philippe','phi','copain','ami','amis','lunettes'],look:"PhiPhi, collectionneur de câbles et de jeux vidéo. Il vous emprunte des choses et les rend six mois plus tard.",
+      talk:()=>talkFriends('PhiPhi'),items:{biere:()=>trinquer()}},
+    {actor:guidza,name:'Guidza',syn:['guidza','copain','ami','amis','moustache'],look:"Guidza, le costaud de la bande. Il déménage aujourd'hui, pour la quatrième fois en trois ans.",
+      talk:()=>talkFriends('Guidza'),items:{biere:()=>trinquer()}},
+    EL('sortie',['sortie','dehors','porte','camionnette','rue'],null,-1,{walk:()=>!S.F.amis?"Chris : Hé ! Tu pars sans trinquer avec nous ?! Une seule, juste une !":drive(),use:()=>!S.F.amis?"Chris : Hé ! Tu pars sans trinquer avec nous ?! Une seule, juste une !":drive(),look:"La porte du Corot. La camionnette est garée devant."})
+  ]},
+demenage:{walk:[8,158,304,37],desc:"Devant l'immeuble de Guidza. Des cartons partout, une plante verte qui a l'air inquiète, et dans l'entrée, coincée comme un bouchon, l'armoire normande de sa mémé.",
+  bg:g=>{sky(g,{hz:110});
+    box(g,34,-4,196,124,'#d9c6a5',{r:0});seed=12;g.fillStyle='rgba(120,90,50,.08)';for(let i=0;i<400;i++)g.fillRect(34+rnd()*196,rnd()*120,.6,.6);
+    for(let j=0;j<2;j++)for(let i=0;i<5;i++){const wx=44+i*38,wy=6+j*30;if(j===1&&(i===2))continue;PR.window.d(g,wx,wy,{w:22,h:20});box(g,wx-3,wy+21,28,2.4,'#c9ccd2',{r:.3,lw:.3})}
+    box(g,104,58,56,62,'#b9a27e',{r:.4});box(g,110,64,44,56,'#2a2420',{r:.3});rr(g,116,48,32,9,.6,'#24478f',.35);txt(g,'N° 12',132,48.6,'#fff',.9,{al:'center',w:700});
+    for(let k=0;k<2;k++)box(g,100-k*4,118+k*3,64+k*8,3,'#c9ccd2',{r:.2,lw:.3});
+    box(g,0,124,320,10,'#c9ccd2',{r:0,lw:.4});for(let x=0;x<320;x+=22)line(g,x,124,x-4,134,'rgba(0,0,0,.18)',.35);box(g,0,132,320,3,'#9aa0a8',{r:0,lw:.4});
+    asphalt(g,135);for(let x=0;x<320;x+=26)R(g,x,190,14,1.4,'#f1efe8');
+    for(const[cx,cy,w,h]of[[6,100,22,18],[10,84,16,16],[26,108,18,14],[60,104,20,16]]){soft(g,cx+w/2,cy+h,w*.6,1.2,.3);box(g,cx,cy,w,h,'#c48a52',{r:.3});line(g,cx,cy+3,cx+w,cy+3,'#e0b23a',.8);txt(g,'FRAGILE',cx+w/2,cy+h*.45,'#c7282b',.42,{al:'center',w:700})}
+    soft(g,82,122,7,1.2,.3);poly(g,[[77,112],[87,112],[85,122],[79,122]],'#b8542e',.4);for(const[a,l]of[[-1.2,12],[-.6,15],[0,16],[.6,14],[1.1,12]]){g.save();g.translate(82,112);g.rotate(a*.5);ell(g,0,-l/2,2.2,l/2,'#3f8f45',.35);g.restore()}
+    box(g,236,30,2.6,92,'#3a3d45',{r:.3,lw:.35});rr(g,226,24,22,12,.8,'#f6c933',.4);txt(g,'DÉMÉNAGEMENT',237,26.4,INK,.42,{al:'center',w:700});txt(g,'STATIONNEMENT RÉSERVÉ',237,30.6,INK,.3,{al:'center',w:700})},
+  hs:[
+    {name:'immeuble',syn:['immeuble','batiment','entree','porte'],rect:[104,58,56,62],look:()=>S.F.pivot?"L'entrée de l'immeuble, enfin libre. La concierge peut de nouveau sortir chercher son pain.":"L'entrée de l'immeuble, entièrement bouchée par l'armoire. Derrière, on entend la concierge râler."},
+    {name:'cartons',syn:['cartons','carton','fragile'],rect:[4,82,78,40],look:"Une montagne de cartons marqués FRAGILE. Guidza marque tout FRAGILE. Même le carton de chaussettes.",take:"Guidza : Touche pas, c'est rangé par ordre d'importance !"},
+    {p:'armoire',x:109,y:60,dyn:1,vis:()=>!S.F.charge,name:'armoire',syn:['armoire','meuble','normande','mamie','meme'],at:[132,162],
+      look:()=>S.F.pivot?"L'armoire normande est dehors, sur le trottoir. Elle pèse son poids de souvenirs : 150 kilos de chêne massif.":S.F.portes?"Sans ses portes, l'armoire a perdu quelques kilos… mais pas sa largeur. Elle reste coincée.":"Une armoire normande en chêne massif, sculptée de roses et de pommes. Elle est plus large que la porte de trois bons centimètres. Comment ils l'ont rentrée en 1975, mystère.",
+      use:()=>armoireUse(),take:()=>armoireUse(),items:{caisse:()=>demonte()}},
+    {actor:chrisD,name:'Chris',syn:['chris','copain','ami','amis','casquette'],look:"Chris tire l'armoire de toutes ses forces. Sa casquette est trempée.",talk:()=>S.F.charge?"Chris : On a réussi ! Je ne sens plus mes bras, mais on a réussi.":S.F.pivot?"Chris : Allez, dans la camionnette ! 1, 2, 3…":"Chris : Elle ne bouge pas d'un millimètre ! Il faut une idée, Xavier, pas des muscles."},
+    {actor:phiphiD,name:'PhiPhi',syn:['phiphi','philippe','copain','ami','amis','lunettes'],look:"PhiPhi masse ses doigts. Il a tenté la technique « on force ». Elle n'a pas marché.",talk:()=>S.F.pivot?"PhiPhi : Le pivot ! C'était évident. Enfin, maintenant, ça l'est.":"PhiPhi : J'ai calculé : il manque trois centimètres. Ou alors il faudrait qu'elle soit moins large, la mémé. L'armoire, je veux dire."},
+    {actor:guidzaD,name:'Guidza',syn:['guidza','copain','ami','amis','moustache'],look:"Guidza dirige la manœuvre. Enfin, il crie « doucement ! » toutes les trente secondes.",
+      talk:()=>talkGuidza(),items:{caisse:"Guidza : Pas sur moi, sur l'armoire !"}},
+    {p:'van',x:190,y:100,name:'camionnette',syn:['camionnette','van','camion','vehicule'],at:[200,170],look:()=>S.F.charge?"La camionnette, garée sur la place « Déménagement ».":"Votre camionnette, portes arrière ouvertes, prête à avaler l'armoire.",
+      use:()=>vanUse(),walk:()=>vanUse(),items:{cles:()=>vanUse()}}
   ]},
 // ---------------- Chapitre 3 : la maison ----------------
 bureau:{walk:[10,148,300,47],desc:"Votre petit bureau, à côté du salon : l'ordinateur, la box Internet, les classeurs de factures et un poster de Super Kangourou.",
@@ -772,8 +810,9 @@ salon:{walk:[10,148,300,47],desc:"Le salon, votre temple : la Géantovision de 9
 function drive(){if(!has('cles'))return"Les clés de la camionnette sont restées accrochées dans l'atelier.";
   if(!has('caisse')&&S.ch===1)return"Partir sans votre caisse à outils ? Un électricien sans outils, c'est un pianiste sans piano.";
   const D=[];
-  if(S.scene!=='cliente')D.push(["Chez Mme Lemoine",()=>S.ch>=3?"Pas ce soir : Gabin vous attend.":trip('cliente',14,170,40,170,"La camionnette traverse le quartier jusqu'à la petite maison de Mme Lemoine.")]);
+  if(S.scene!=='cliente')D.push(["Chez Mme Lemoine",()=>S.ch>=3?"Pas ce soir : Gabin vous attend.":S.ch===2&&!S.F.charge?"Vous avez promis un coup de main à Guidza pour son armoire. Une promesse faite au Corot, c'est sacré.":trip('cliente',14,170,40,170,"La camionnette traverse le quartier jusqu'à la petite maison de Mme Lemoine.")]);
   if(S.scene!=='corot')D.push(["Au bar Le Corot",()=>S.ch===1?"Le Corot n'ouvre qu'à midi. Et puis vous avez une cliente dans le noir.":S.ch>=3?"Pas ce soir : vous avez promis une partie à Gabin.":trip('corot',14,172,40,172,"Vous garez la camionnette devant Le Corot, en double file. Comme d'habitude.")]);
+  if(S.ch===2&&S.F.amis&&!S.F.charge&&S.scene!=='demenage')D.push(["Chez Guidza (déménagement)",()=>trip('demenage',250,176,null,null,"Direction l'immeuble de Guidza. Devant la porte, une armoire immense semble avoir avalé l'entrée.")]);
   if(S.scene!=='rue')D.push(["À la maison",()=>trip('rue',180,172,null,null,"Retour à la maison.")]);
   D.push(["Nulle part, finalement.","Vous restez où vous êtes."]);
   return menu("Où allez-vous avec la camionnette ?",D)}
@@ -799,7 +838,7 @@ function elecDeath(t){return[act(()=>{checkpoint=snap()}),t,act(()=>{flash=34;he
 function endCh1(){return[act(()=>{if(S.F.fusgrille&&S.F.notes)Q.unshift(...steps(endCh1b()))})]}
 function endCh1b(){return["Vous avez le vieux fusible et vos mesures. Problème : ce modèle 32 A ne se fabrique plus, et votre tiroir est vide.","Vous : Jeannot, au Corot, garde tout depuis 1991… Il a forcément un carton de vieux fusibles quelque part.","Mme Lemoine : Allez-y, je vous attends. Gaston aussi.",act(()=>chapterEnd())]}
 function talkJeannot(){if(!S.F.biere)return[...got('biere',"Jeannot : Salut Xavier ! Comme d'habitude ? Une pression, pas plus, t'es en camionnette."),"Jeannot vous tend un demi mousseux. Les copains vous attendent au mange-debout."];
-  if(!S.F.amis)return"Jeannot : Va trinquer avec Momo et Fred, ils t'attendent !";
+  if(!S.F.amis)return"Jeannot : Va trinquer avec Chris, PhiPhi et Guidza, ils t'attendent !";
   if(!S.F.deal)return has('fusgrille')?askFuse():"Jeannot : Alors, ça bricole ?";
   if(!S.F.juke)return"Jeannot : La jukebox d'abord, le fusible ensuite. C'est le tarif.";
   if(!S.F.fusible)return got('fusible',"Jeannot : Marché conclu ! Tiens, ton fusible 32 A. Il dort dans ma cave depuis 1984 ; il sera mieux chez ta cliente.");
@@ -811,12 +850,26 @@ function fixJuke(){if(S.F.juke)return"Elle marche. Ne touchez plus à rien, Jean
   return quiz("Vous coupez le courant de la jukebox et refaites la prise arrachée. Trois fils : bleu, marron et vert-jaune. Lequel va sur la borne de terre ?",
     [["Le bleu.","Non : le bleu, c'est le neutre. Vous rangez votre tournevis et réfléchissez."],["Le vert et jaune.",null],["Le marron.","Surtout pas : le marron, c'est la phase. Recommencez, et sans trembler."]],
     [act(()=>{skill('juke');beep([[392,.12],[523,.12],[659,.12],[784,.12],[659,.12],[784,.3]],'triangle',.05)}),"Le vert-jaune à la terre, le reste à sa place. Vous rebranchez : la jukebox s'illumine et lance un vieux rock'n'roll !","Jeannot : MA JUKEBOX ! Xavier, t'es un génie !",...(S.F.deal&&!S.F.fusible?[act(()=>skill('fusible')),act(()=>addItem('fusible')),"Jeannot : Promesse tenue : voilà ton fusible 32 A. Il dormait dans un carton depuis 1984."]:[])])}
-function talkFriends(n){if(!S.F.biere)return n==='Momo'?"Momo : Xavier ! Va chercher une mousse chez Jeannot et viens trinquer !":"Fred : Tiens, l'homme qui répare tout ! Prends une bière, on t'attend.";
+function talkFriends(n){if(!S.F.biere)return{Chris:"Chris : Xavier ! Va chercher une mousse chez Jeannot et viens trinquer !",PhiPhi:"PhiPhi : Tiens, l'homme qui répare tout ! Prends une bière, on t'attend.",Guidza:"Guidza : Une bière d'abord, Xavier. Après, j'ai un service à te demander."}[n];
   if(!S.F.amis)return`${n} : Allez, viens trinquer avec ta bière !`;
-  if(!S.F.sage&&!S.F.sage0)return menu("Momo : Allez, une petite deuxième ? C'est ma tournée !",[["Allez, une deuxième !",[act(()=>{S.F.sage0=1}),"Fred : Holà, tu conduis la camionnette, Xavier ! Une seule. On tient à toi.","Fred vous confisque gentiment votre verre vide. Il a raison."]],["Non merci, je conduis.",[act(()=>skill('sage')),"Momo : Sage décision. La prochaine fois, je viens te chercher en vélo."]]]);
-  return n==='Momo'?"Momo : Ta jukebox, là… Jeannot dit qu'elle est muette depuis samedi. Toi, tu saurais la réparer, non ?":"Fred : Dis bonjour à Gabin. Et dis-lui que le champion de Pixel Kart, c'est moi."}
+  if(!S.F.sage&&!S.F.sage0)return menu("Chris : Allez, une petite deuxième ? C'est ma tournée !",[["Allez, une deuxième !",[act(()=>{S.F.sage0=1}),"PhiPhi : Holà, tu conduis la camionnette, Xavier ! Une seule. On tient à toi. Et à l'armoire de Guidza.","PhiPhi vous confisque gentiment votre verre vide. Il a raison."]],["Non merci, je conduis.",[act(()=>skill('sage')),"Chris : Sage décision. La prochaine fois, je viens te chercher en vélo."]]]);
+  if(n==='Guidza')return S.F.charge?"Guidza : Merci pour l'armoire, Xavier. Mémé serait fière de toi. Et de ton dos.":"Guidza : L'armoire de mémé est coincée dans la porte de mon immeuble. Prends la camionnette et viens nous aider, s'il te plaît !";
+  return n==='Chris'?"Chris : Ta jukebox, là… Jeannot dit qu'elle est muette depuis samedi. Toi, tu saurais la réparer, non ?":"PhiPhi : Dis bonjour à Gabin. Et dis-lui que le champion de Pixel Kart, c'est moi."}
 function trinquer(){if(S.F.amis)return"Vous avez déjà trinqué. Une seule, vous conduisez.";
-  return[act(()=>{dropItem('biere');skill('amis');beep([[1320,.06],[1568,.08]],'triangle',.05)}),"Vous : À la vôtre !\nMomo et Fred : À LA NÔTRE !","Tchin ! Les trois verres s'entrechoquent. La mousse déborde. La journée est déjà meilleure.","Fred : Au fait, je te rends ton adaptateur péritel. Gabin m'a dit que tu voulais rebrancher la Mégaboîte ce soir.",...got('adaptateur',"Fred vous tend l'adaptateur péritel vers HDMI. Six mois de prêt, un record personnel."),"Vous : Jeannot aurait de vieux fusibles 32 A, d'après vous ?","Momo : Jeannot garde même les bouchons de 1991. Montre-lui ton fusible grillé !"]}
+  return[act(()=>{dropItem('biere');skill('amis');beep([[1320,.06],[1568,.08]],'triangle',.05)}),"Vous : À la vôtre !\nChris, PhiPhi et Guidza : À LA NÔTRE !","Tchin ! Les quatre verres s'entrechoquent. La mousse déborde. La journée est déjà meilleure.","PhiPhi : Au fait, je te rends ton adaptateur péritel. Gabin m'a dit que tu voulais rebrancher la Mégaboîte ce soir.",...got('adaptateur',"PhiPhi vous tend l'adaptateur péritel vers HDMI. Six mois de prêt, un record personnel."),"Vous : Jeannot aurait de vieux fusibles 32 A, d'après vous ?","Chris : Jeannot garde même les bouchons de 1991. Montre-lui ton fusible grillé !","Guidza : Et après, tu nous files un coup de main ? Je déménage, et l'armoire normande de ma mémé est coincée dans la porte de l'immeuble. Avec ta camionnette, on la sort en dix minutes.","Vous : Promis. Les copains d'abord !"]}
+function talkGuidza(){if(S.F.charge)return"Guidza : Merci, Xavier. Ma mémé aurait dit : « Ce garçon a de l'or dans les mains. » Et un dos en béton.";
+  if(!S.F.guidza)return[act(()=>skill('guidza')),"Guidza : Xavier ! Tu tombes à pic. L'armoire de mémé est coincée dans la porte depuis une heure.","Guidza : Dedans, il y a la concierge qui ne peut plus sortir. Dehors, il y a nous qui ne pouvons plus rentrer.","Vous : Elle est trop large de trois centimètres. D'abord, on l'allège. J'ai mes outils."];
+  return S.F.pivot?"Guidza : Doucement avec la camionnette ! C'est du chêne de 1890 !":S.F.portes?"Guidza : Bon, elle n'a plus de portes. Et maintenant, le chef ?":"Guidza : Tu as tes outils ? Démonte ce que tu peux, je te fais confiance. Mais doucement !"}
+function demonte(){if(S.F.portes)return"Les portes sont déjà démontées, rangées contre la camionnette.";if(!S.F.guidza)return"Parlez d'abord à Guidza : c'est son armoire. Enfin, celle de sa mémé.";
+  return[act(()=>skill('portes')),"Vous sortez le tournevis et dévissez les gonds, un par un. Les deux portes sculptées se détachent : vingt kilos de moins.","Vous les posez contre la camionnette, avec la corniche.","Chris : Elle est plus légère, mais toujours aussi large. On fait comment ?"]}
+function armoireUse(){if(S.F.pivot)return vanUse();if(!S.F.portes)return S.F.guidza?"Vous poussez. Elle ne bouge pas. Allégez-la d'abord : démontez ses portes avec votre caisse à outils.":"Parlez d'abord à Guidza.";
+  return quiz("L'armoire est coincée dans l'encadrement. Comment la sortir ?",
+    [["Tout le monde pousse, très fort !","PhiPhi : AÏE ! Mes doigts ! Elle n'a pas bougé d'un poil… Autre idée, Xavier ?"],
+     ["On la penche en arrière et on la fait pivoter.",null],
+     ["On scie le haut, ça fera trois centimètres de gagnés.","Guidza : SCIER L'ARMOIRE DE MÉMÉ ?! Xavier, je te raye de mon testament."]],
+    [act(()=>{skill('pivot');onoma={t:'PIVOT !',x:132,y:44,n:80};beep([[392,.08],[523,.08],[659,.16]],'triangle',.05)}),"Vous : Chris, tu bloques le bas. PhiPhi, tu penches le haut vers toi. Et on tourne… doucement…","Guidza : PIVOTE ! PIVOTE !","L'armoire bascule en diagonale, frôle le chambranle… et glisse dehors avec un soupir de vieux chêne. Elle est sur le trottoir !","Une voix, depuis l'entrée : « Enfin ! Je vais pouvoir aller chercher mon pain ! » C'était la concierge."])}
+function vanUse(){if(S.F.charge||!S.F.pivot)return drive();
+  return[act(()=>{skill('charge');onoma={t:'HOP !',x:220,y:60,n:80};guidzaD.o.pose='cheer';chrisD.o.pose='cheer';beep([[523,.1],[659,.1],[784,.1],[1047,.25]],'square',.04)}),"Vous : À quatre. Je compte : 1… 2… 3… HOP !","L'armoire glisse dans la camionnette, pile poil. Les portes suivent, emballées dans une couverture.","Un quart d'heure plus tard, l'armoire de mémé trône dans le nouvel appartement de Guidza. Au rez-de-chaussée, cette fois. Il a retenu la leçon.","Guidza : Xavier, t'es un frère. La prochaine bière, c'est moi qui paie. Quand tu ne conduis pas.","Vous : Et maintenant, le fusible de Mme Lemoine !"]}
 function useOrdi(){if(!S.F.devis)return"Le logiciel de devis est ouvert. Il vous faut vos notes de chantier pour le remplir.";if(S.F.envoi)return"Le devis est parti. Le salon vous attend.";return sendDevis()}
 function writeDevis(){if(S.F.devis)return"Le devis est déjà rédigé.";
   return quiz("Vous rédigez le devis de la cuisine. Pour alimenter la plaque de cuisson, quel circuit prévoyez-vous ?",
@@ -826,7 +879,7 @@ function rebootBox(){if(S.F.box)return"La box marche. Ne la touchez plus, elle e
 function sendDevis(){if(!S.F.devis)return"Il faut d'abord rédiger le devis, avec vos notes de chantier.";if(S.F.envoi)return"Déjà envoyé.";
   if(!S.F.box)return"Message d'erreur : « Pas de connexion Internet ». Le voyant de la box clignote en rouge.";
   return quiz("Nouveau courriel : « Devis cuisine ». À quelle adresse l'envoyez-vous ? (L'adresse est sur la carte de Mme Lemoine.)",
-    [["josianne.lemoine@courriel.fr","Retour à l'envoyeur : adresse inconnue. Josiane, avec un seul N ! Elle vous l'avait dit."],["josiane.lemoine@courriel.fr",null],["jojo.la.terreur@courriel.fr","Ça, c'est l'adresse de Momo. Il n'a pas besoin d'un devis de cuisine. Il n'a pas de cuisine."]],
+    [["josianne.lemoine@courriel.fr","Retour à l'envoyeur : adresse inconnue. Josiane, avec un seul N ! Elle vous l'avait dit."],["josiane.lemoine@courriel.fr",null],["jojo.la.terreur@courriel.fr","Ça, c'est l'adresse de Chris. Il n'a pas besoin d'un devis de cuisine. Il n'a pas de cuisine."]],
     [act(()=>{skill('envoi');dropItem('notes');dropItem('carte');beep([[880,.08],[1175,.12]])}),"FIOUUU… Le devis s'envole vers Mme Lemoine. Journée de travail terminée !","Gabin (depuis le salon) : PAPAAA ! Tu viens jouer ?"])}
 function takeFromShelf(){if(!S.F.console)return got('console',"Vous sortez la Mégaboîte de sa boîte, avec le respect dû à une relique.");
   if(!S.F.cartouche)return quiz("Quel jeu choisir pour jouer avec Gabin ? Il faut un jeu à deux joueurs.",
@@ -835,10 +888,10 @@ function takeFromShelf(){if(!S.F.console)return got('console',"Vous sortez la M�
   return"Vous avez déjà tout ce qu'il faut sur l'étagère. Les 212 autres cartouches attendront demain."}
 function plugMulti(){return[act(()=>{dropItem('multiprise');skill('multi')}),"Vous branchez la multiprise dans la prise murale. Six prises : la télé, la box, la lampe… et la console."]}
 function poseConsole(){return[act(()=>{dropItem('console');skill('consolePosee')}),"Vous posez la Mégaboîte sur le meuble, bien au centre. Gabin applaudit."]}
-function plugPeritel(){if(!S.F.consolePosee)return"Posez d'abord la console sur le meuble télé.";return[act(()=>{dropItem('adaptateur');skill('peritel')}),"Vous branchez la console sur l'adaptateur de Fred, puis l'adaptateur sur la Géantovision. 1993 rencontre 2026."]}
+function plugPeritel(){if(!S.F.consolePosee)return"Posez d'abord la console sur le meuble télé.";return[act(()=>{dropItem('adaptateur');skill('peritel')}),"Vous branchez la console sur l'adaptateur de PhiPhi, puis l'adaptateur sur la Géantovision. 1993 rencontre 2026."]}
 function plugManette(){if(!S.F.consolePosee)return"Posez d'abord la console sur le meuble télé.";return[act(()=>{dropItem('manette');skill('manettes')}),"Clic ! La deuxième manette est branchée. Deux joueurs, deux manettes : l'équation parfaite."]}
 function plugCart(){if(!S.F.consolePosee)return"Posez d'abord la console sur le meuble télé.";return[act(()=>{dropItem('cartouche');skill('cartOk')}),"Vous soufflez dans la cartouche (rituel obligatoire), puis l'enfoncez dans la console. Clac."]}
-const MISS=[['envoi',"le devis de Mme Lemoine n'est pas envoyé (bureau)"],['multi',"il n'y a qu'une prise : il faut la multiprise du garage"],['consolePosee',"la console est encore dans sa boîte, sur l'étagère"],['peritel',"la télé n'a pas de prise péritel : il faut l'adaptateur de Fred"],['manettes',"il manque la deuxième manette"],['cartOk',"il n'y a pas de cartouche dans la console"]];
+const MISS=[['envoi',"le devis de Mme Lemoine n'est pas envoyé (bureau)"],['multi',"il n'y a qu'une prise : il faut la multiprise du garage"],['consolePosee',"la console est encore dans sa boîte, sur l'étagère"],['peritel',"la télé n'a pas de prise péritel : il faut l'adaptateur de PhiPhi"],['manettes',"il manque la deuxième manette"],['cartOk',"il n'y a pas de cartouche dans la console"]];
 function talkGabin(){if(S.F.jeu)return"Gabin : Encore une ! Encore une ! Je vais te battre, papa !";const m=MISS.filter(x=>!S.F[x[0]]);
   if(!m.length)return"Gabin : Tout est branché ! Allume la télé, papa, allume !";
   return[`Gabin : Papa ! Tu avais promis : ce soir, on joue à la Mégaboîte sur la télé géante !`,`Gabin : Mais ${m[0][1]}.`]}
@@ -847,20 +900,20 @@ function allumer(){if(S.F.jeu)return"La partie est lancée !";const m=MISS.filte
   return[act(()=>{S.F.jeu=1;skill('jeu');gabin.o.pose='cheer';beep([[523,.1],[659,.1],[784,.1],[1047,.2],[784,.1],[1047,.3]],'square',.04)}),"Vous appuyez sur POWER. La Géantovision s'illumine, le logo de la Mégaboîte apparaît en 98 pouces… TCHOUNG !","Gabin : OUAAAIS ! PIXEL KART ! Je prends le rouge !","Vous : Prépare-toi à perdre, fiston.",act(()=>{hero.o.pose='cheer'}),wait(90),"Trois courses plus tard, Gabin mène 3 à 0. Vous jurez que la manette colle.","Gabin : T'es le meilleur électricien du monde, papa. Mais t'es nul à Pixel Kart.",wait(30),act(()=>ending())]}
 
 // ================= Chapitres =================
-const HELP="Choisissez une action en bas (clic droit pour passer à la suivante), puis cliquez dans le décor. Pour utiliser un objet, cliquez-le dans l'inventaire, puis sur sa cible.\nVous pouvez aussi taper vos ordres : « prendre caisse », « parler à Momo », « utiliser fusible sur tableau ».\nBloqué ? Le bouton Aide, sous l'écran, vous dit quoi faire.";
+const HELP="Choisissez une action en bas (clic droit pour passer à la suivante), puis cliquez dans le décor. Pour utiliser un objet, cliquez-le dans l'inventaire, puis sur sa cible.\nVous pouvez aussi taper vos ordres : « prendre caisse », « parler à Chris », « utiliser fusible sur tableau ».\nBloqué ? Le bouton Aide, sous l'écran, vous dit quoi faire.";
 const CH={
  1:{t:"La panne",g:"Électricien à son compte",start:['atelier',150,176],items:[],
    story:"Lundi matin. Xavier, électricien à son compte, savoure son café dans son garage-atelier quand le téléphone se met à hurler.\nAu bout du fil : Mme Lemoine, 84 ans, plus une seule ampoule allumée.",
    intro:["Lundi, 8 h. Vous êtes Xavier, électricien à votre compte. Fan de vieux jeux vidéo, papa de Gabin, et réparateur de tout ce qui grésille.","DRING ! DRING ! Le téléphone de l'atelier sonne.",HELP],
    goals:[['appel',"Le téléphone sonne : décrochez-le (Prendre ou Parler sur le téléphone)."],['caisse',"Prenez votre caisse à outils, sur l'établi."],['cles',"Les clés de la camionnette sont accrochées au porte-clés, près de la porte du garage."],['lemoine',"Sortez par la porte du garage, utilisez la camionnette et allez chez Mme Lemoine. Parlez-lui."],['notes',"Mme Lemoine veut un devis : prenez les mesures de sa cuisine (utilisez la caisse à outils sur la cuisine)."],['lampe',"La cave est noire : il vous faut la lampe frontale, restée sur l'établi de votre atelier (camionnette, puis « À la maison »)."],['lumiere',"À la cave, allumez la lampe frontale : cliquez-la dans l'inventaire, puis dans le décor."],['diag',"Utilisez la caisse à outils (le multimètre) sur le tableau électrique."],['coupe',"Avant de toucher au fusible, coupez le disjoncteur général !"],['fusgrille',"Disjoncteur coupé, retirez le fusible grillé (Prendre sur le fusible)."]]},
  2:{t:"Une bière au Corot",g:"Électricien à son compte",start:['corot',40,172],items:['caisse','lampe','cles','fusgrille'],
-   story:"Midi. Un fusible de 1962, introuvable. Mais Xavier connaît l'homme qui ne jette jamais rien : Jeannot, patron du Corot.\nEt au Corot, il y a toujours les copains.",
-   intro:["Midi pile. Vous poussez la porte du Corot. La jukebox est muette, mais Momo et Fred vous font de grands signes.","Momo : XAVIER ! Viens trinquer avec nous !"],
-   goals:[['biere',"Commandez une bière à Jeannot, au comptoir (Parler à Jeannot)."],['amis',"Trinquez avec Momo et Fred : cliquez la bière dans l'inventaire, puis sur eux."],['deal',"Montrez le vieux fusible grillé à Jeannot."],['juke',"Réparez la jukebox : utilisez la caisse à outils sur elle."],['fusible',"Parlez à Jeannot pour récupérer le fusible 32 A."],['pose',"Retournez chez Mme Lemoine (sortie, camionnette). À la cave, disjoncteur coupé, posez le fusible neuf sur le tableau."],['courant',"Réarmez le disjoncteur général."],['carte',"Remontez voir Mme Lemoine."]]},
+   story:"Midi. Un fusible de 1962, introuvable. Mais Xavier connaît l'homme qui ne jette jamais rien : Jeannot, patron du Corot.\nEt au Corot, il y a toujours les copains : Chris, PhiPhi et Guidza. Qui ont, comme toujours, un service à demander.",
+   intro:["Midi pile. Vous poussez la porte du Corot. La jukebox est muette, mais Chris, PhiPhi et Guidza vous font de grands signes.","Chris : XAVIER ! Viens trinquer avec nous !"],
+   goals:[['biere',"Commandez une bière à Jeannot, au comptoir (Parler à Jeannot)."],['amis',"Trinquez avec Chris, PhiPhi et Guidza : cliquez la bière dans l'inventaire, puis sur eux."],['deal',"Montrez le vieux fusible grillé à Jeannot."],['juke',"Réparez la jukebox : utilisez la caisse à outils sur elle."],['fusible',"Parlez à Jeannot pour récupérer le fusible 32 A."],['guidza',"Promis aux copains : allez aider Guidza à déménager (sortie, camionnette, « Chez Guidza »). Parlez-lui."],['portes',"L'armoire est trop large pour la porte : allégez-la, utilisez la caisse à outils sur l'armoire pour démonter ses portes."],['pivot',"Sortez l'armoire : utilisez-la et choisissez la bonne technique."],['charge',"Chargez l'armoire dans la camionnette (Utiliser sur la camionnette)."],['pose',"Retournez chez Mme Lemoine (sortie, camionnette). À la cave, disjoncteur coupé, posez le fusible neuf sur le tableau."],['courant',"Réarmez le disjoncteur général."],['carte',"Remontez voir Mme Lemoine."]]},
  3:{t:"Soirée rétro",g:"Électricien et papa joueur",start:['bureau',150,176],items:['notes','carte','adaptateur'],
    story:"Le soir. La lumière est revenue chez Mme Lemoine, mais il reste le devis à envoyer.\nEt surtout une promesse faite à Gabin : ce soir, on ressort la vieille Mégaboîte et on joue sur la télé géante.",
    intro:["19 h. De retour à la maison. Vous vous installez au bureau pour le devis de Mme Lemoine.","Gabin (depuis le salon) : Papa ! T'as promis ! Ce soir on joue à la Mégaboîte !","Vous : Le devis d'abord, fiston. Ensuite, on branche tout."],
-   goals:[['devis',"Rédigez le devis : utilisez vos notes de chantier sur l'ordinateur."],['box',"Pas d'Internet : redémarrez la box (Utiliser sur la box)."],['envoi',"Envoyez le devis : utilisez l'ordinateur et choisissez l'adresse écrite sur la carte de Mme Lemoine."],['multiprise',"Au salon, une seule prise pour tout : allez chercher la multiprise sur l'étagère du garage."],['multi',"Branchez la multiprise sur la prise murale du salon."],['console',"La console est rangée sur l'étagère du salon : prenez-la."],['consolePosee',"Posez la console sur le meuble télé."],['peritel',"La télé n'a pas de prise péritel : utilisez l'adaptateur de Fred sur la télé."],['manette',"Il manque une manette. Gabin cache souvent des choses dans les coussins du canapé."],['manettes',"Branchez la manette sur la console (meuble télé)."],['cartouche',"Choisissez un jeu à deux joueurs sur l'étagère."],['cartOk',"Insérez la cartouche dans la console (meuble télé)."],['jeu',"Allumez la télé et jouez avec Gabin !"]]}
+   goals:[['devis',"Rédigez le devis : utilisez vos notes de chantier sur l'ordinateur."],['box',"Pas d'Internet : redémarrez la box (Utiliser sur la box)."],['envoi',"Envoyez le devis : utilisez l'ordinateur et choisissez l'adresse écrite sur la carte de Mme Lemoine."],['multiprise',"Au salon, une seule prise pour tout : allez chercher la multiprise sur l'étagère du garage."],['multi',"Branchez la multiprise sur la prise murale du salon."],['console',"La console est rangée sur l'étagère du salon : prenez-la."],['consolePosee',"Posez la console sur le meuble télé."],['peritel',"La télé n'a pas de prise péritel : utilisez l'adaptateur de PhiPhi sur la télé."],['manette',"Il manque une manette. Gabin cache souvent des choses dans les coussins du canapé."],['manettes',"Branchez la manette sur la console (meuble télé)."],['cartouche',"Choisissez un jeu à deux joueurs sur l'étagère."],['cartOk',"Insérez la cartouche dans la console (meuble télé)."],['jeu',"Allumez la télé et jouez avec Gabin !"]]}
 };
 
 // ================= Moteur =================
