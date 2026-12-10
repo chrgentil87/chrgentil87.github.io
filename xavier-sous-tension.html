@@ -67,9 +67,6 @@ button.help{background:var(--red);color:#fff}
 .inv .lbl{font:400 19px Bangers,Impact,sans-serif;letter-spacing:.05em;color:#8a8076}
 .inv button{padding:2px;min-width:50px;display:flex;align-items:center;justify-content:center}
 .inv canvas{width:42px;height:42px;display:block}
-form.cmd{display:flex;align-items:center;gap:8px;background:#fff;border:3px solid var(--ink);border-radius:10px;padding:2px 10px;margin-top:10px;box-shadow:3px 3px 0 var(--ink)}
-form.cmd span{font:400 22px Bangers,Impact,sans-serif;color:var(--red)}
-form.cmd input{flex:1;font:700 max(16px,clamp(16px,2vw,19px)) "Comic Neue",sans-serif;background:transparent;color:var(--ink);border:0;outline:0;padding:8px 0;caret-color:var(--red)}
 .sys{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
 .sys .tip{color:#7a7066;font-size:15px;margin-left:auto;font-weight:400}
 .toast{position:absolute;left:50%;bottom:12px;transform:translateX(-50%) rotate(-2deg);background:var(--yellow);color:var(--ink);padding:3px 14px;border:3px solid var(--ink);line-height:1.2;font:400 clamp(16px,2.4vw,24px) Bangers,Impact,sans-serif;letter-spacing:.05em;z-index:5;pointer-events:none;box-shadow:3px 3px 0 var(--ink)}
@@ -115,7 +112,6 @@ button.help.ib small{color:var(--red)}
     <div class="verbs" id="verbs"></div>
     <div class="inv" id="inv"><span class="lbl">Inventaire</span></div>
   </div>
-  <form class="cmd" id="cmd" autocomplete="off"><span>&gt;</span><input id="cmdin" placeholder="Tapez une commande : prendre caisse, parler à Gabin…" aria-label="Commande texte"></form>
   <div class="sys"><button id="help" class="help ib" type="button" aria-label="Aide" title="Aide"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="#1c1a22" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><circle cx="16" cy="16" r="12.6" fill="#ffd23f"/><path d="M11.6 12.4 Q11.6 7.6 16 7.6 Q20.4 7.6 20.4 11.8 Q20.4 15 16.6 16.4 V19.4" stroke-width="2.8"/><circle cx="16.6" cy="23.8" r="1.8" fill="#1c1a22" stroke="none"/></svg><small>Aide</small></button><button id="save" class="ib" type="button" aria-label="Sauvegarder" title="Sauvegarder"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="#1c1a22" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M4.5 4.5 H23 L27.5 9 V27.5 H4.5 Z" fill="#4f86d9"/><rect x="9.5" y="4.5" width="12" height="8.5" fill="#e8ecf2"/><rect x="17.6" y="6.2" width="2.4" height="5" fill="#1c1a22" stroke="none"/><rect x="8.5" y="17" width="15" height="10.5" fill="#fff"/><path d="M11 20.5 H21 M11 24 H18" stroke-width="1.6"/></svg><small>Sauvegarder</small></button><button id="load" class="ib" type="button" aria-label="Charger" title="Charger"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="#1c1a22" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 26 V8.5 Q3 5.5 6 5.5 H12 L14.5 8.5 H24.5 Q27.5 8.5 27.5 11.5 V14" fill="#c48a3a"/><path d="M8.5 14 H30 L25 27 H3 Z" fill="#f6c933"/></svg><small>Charger</small></button><button id="snd" class="ib" type="button" aria-label="Son" title="Son"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="#1c1a22" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3.5 12 H9 L16 6 V26 L9 20 H3.5 Z" fill="#fff"/><path d="M20.5 11.5 Q23.5 16 20.5 20.5 M24.5 8 Q30 16 24.5 24"/></svg><small>Son : oui</small></button><span class="tip">Clic droit : action suivante. Entrée ou clic : fermer une bulle.</span></div>
 </div>
 <script>
@@ -903,7 +899,7 @@ function allumer(){if(S.F.jeu)return"La partie est lancée !";const m=MISS.filte
   return[act(()=>{S.F.jeu=1;skill('jeu');gabin.o.pose='cheer';beep([[523,.1],[659,.1],[784,.1],[1047,.2],[784,.1],[1047,.3]],'square',.04)}),"Vous appuyez sur POWER. La Géantovision s'illumine, le logo de la Mégaboîte apparaît en 98 pouces… TCHOUNG !","Gabin : OUAAAIS ! PIXEL KART ! Je prends le rouge !","Vous : Prépare-toi à perdre, fiston.",act(()=>{hero.o.pose='cheer'}),wait(90),"Trois courses plus tard, Gabin mène 3 à 0. Vous jurez que la manette colle.","Gabin : T'es le meilleur électricien du monde, papa. Mais t'es nul à Pixel Kart.",wait(30),act(()=>ending())]}
 
 // ================= Chapitres =================
-const HELP="Choisissez une action en bas (clic droit pour passer à la suivante), puis cliquez dans le décor. Pour utiliser un objet, cliquez-le dans l'inventaire, puis sur sa cible.\nVous pouvez aussi taper vos ordres : « prendre caisse », « parler à Chris », « utiliser fusible sur tableau ».\nBloqué ? Le bouton Aide, sous l'écran, vous dit quoi faire.";
+const HELP="Choisissez une action en bas (clic droit pour passer à la suivante), puis cliquez dans le décor. Pour utiliser un objet, cliquez-le dans l'inventaire, puis sur sa cible.\nBloqué ? Le bouton Aide, sous l'écran, vous dit quoi faire.";
 const CH={
  1:{t:"La panne",g:"Électricien à son compte",start:['atelier',150,176],items:[],
    story:"Lundi matin. Xavier, électricien à son compte, savoure son café dans son garage-atelier quand le téléphone se met à hurler.\nAu bout du fil : Mme Lemoine, 84 ans, plus une seule ampoule allumée.",
@@ -1085,7 +1081,7 @@ function parse(raw){
   if(hs)return v==='walk'&&!hs.walk&&!hs.exit?run([walk(...atOf(hs))]):interact(v,hs);
   if(v==='look'&&w.length===1)return run(sc.desc);
   run("Vous ne voyez rien de tel ici.")}
-$('cmd').addEventListener('submit',e=>{e.preventDefault();const t=$('cmdin').value;$('cmdin').value='';if(blocked())return;if(msgOpen){closeMsg();return}if(cut)return;ac();parse(t)});
+$('cmd')&&$('cmd').addEventListener('submit',e=>{e.preventDefault();const t=$('cmdin').value;$('cmdin').value='';if(blocked())return;if(msgOpen){closeMsg();return}if(cut)return;ac();parse(t)});
 
 // ---------- Boutons ----------
 function showHelp(){if(blocked()){return}const c=CH[S.ch];const gl=c.goals.find(x=>!S.F[x[0]]);
