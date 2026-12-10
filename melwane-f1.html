@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Melwane, objectif F1</title>
-<meta name="claude:search" content="Jeu d'aventure en pointer-cliquer dessiné dans le style d'une bande dessinée franco-belge : Melwane, jeune ingénieure rousse, passe de l'équipe Formula Student de son école à la direction technique d'une écurie de Formule 1 championne du monde. 27 scènes illustrées, bulles de dialogue, jauge de compétences, quiz d'ingénierie, inventaire, ligne de commande texte, aide et sauvegarde.">
+<meta name="claude:search" content="Jeu d'aventure en pointer-cliquer dessiné dans le style d'une bande dessinée franco-belge : Melwane, jeune ingénieure rousse, passe de l'équipe Formula Student de l'UTT à la direction technique d'une écurie de Formule 1 championne du monde. 27 scènes illustrées, bulles de dialogue, jauge de compétences, quiz d'ingénierie, inventaire, ligne de commande texte, aide et sauvegarde.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700&family=Oswald:wght@500;600;700&display=swap">
@@ -67,9 +67,6 @@ button.help{background:var(--red);color:#fff}
 .inv .lbl{font:400 19px Bangers,Impact,sans-serif;letter-spacing:.05em;color:#8a8076}
 .inv button{padding:2px;min-width:50px;display:flex;align-items:center;justify-content:center}
 .inv canvas{width:42px;height:42px;display:block}
-form.cmd{display:flex;align-items:center;gap:8px;background:#fff;border:3px solid var(--ink);border-radius:10px;padding:2px 10px;margin-top:10px;box-shadow:3px 3px 0 var(--ink)}
-form.cmd span{font:400 22px Bangers,Impact,sans-serif;color:var(--red)}
-form.cmd input{flex:1;font:700 max(16px,clamp(16px,2vw,19px)) "Comic Neue",sans-serif;background:transparent;color:var(--ink);border:0;outline:0;padding:8px 0;caret-color:var(--red)}
 .sys{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
 .sys .tip{color:#7a7066;font-size:15px;margin-left:auto;font-weight:400}
 .toast{position:absolute;left:50%;bottom:12px;transform:translateX(-50%) rotate(-2deg);background:var(--yellow);color:var(--ink);padding:3px 14px;border:3px solid var(--ink);line-height:1.2;font:400 clamp(16px,2.4vw,24px) Bangers,Impact,sans-serif;letter-spacing:.05em;z-index:5;pointer-events:none;box-shadow:3px 3px 0 var(--ink)}
@@ -115,7 +112,6 @@ button.help.ib small{color:var(--red)}
     <div class="verbs" id="verbs"></div>
     <div class="inv" id="inv"><span class="lbl">Inventaire</span></div>
   </div>
-  <form class="cmd" id="cmd" autocomplete="off"><span>&gt;</span><input id="cmdin" placeholder="Tapez une commande : regarder voiture, parler à Hugo…" aria-label="Commande texte"></form>
   <div class="sys"><button id="help" class="help ib" type="button" aria-label="Aide" title="Aide"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="#1c1a22" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><circle cx="16" cy="16" r="12.6" fill="#ffd23f"/><path d="M11.6 12.4 Q11.6 7.6 16 7.6 Q20.4 7.6 20.4 11.8 Q20.4 15 16.6 16.4 V19.4" stroke-width="2.8"/><circle cx="16.6" cy="23.8" r="1.8" fill="#1c1a22" stroke="none"/></svg><small>Aide</small></button><button id="save" class="ib" type="button" aria-label="Sauvegarder" title="Sauvegarder"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="#1c1a22" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M4.5 4.5 H23 L27.5 9 V27.5 H4.5 Z" fill="#4f86d9"/><rect x="9.5" y="4.5" width="12" height="8.5" fill="#e8ecf2"/><rect x="17.6" y="6.2" width="2.4" height="5" fill="#1c1a22" stroke="none"/><rect x="8.5" y="17" width="15" height="10.5" fill="#fff"/><path d="M11 20.5 H21 M11 24 H18" stroke-width="1.6"/></svg><small>Sauvegarder</small></button><button id="load" class="ib" type="button" aria-label="Charger" title="Charger"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="#1c1a22" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 26 V8.5 Q3 5.5 6 5.5 H12 L14.5 8.5 H24.5 Q27.5 8.5 27.5 11.5 V14" fill="#c48a3a"/><path d="M8.5 14 H30 L25 27 H3 Z" fill="#f6c933"/></svg><small>Charger</small></button><button id="snd" class="ib" type="button" aria-label="Son" title="Son"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="#1c1a22" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3.5 12 H9 L16 6 V26 L9 20 H3.5 Z" fill="#fff"/><path d="M20.5 11.5 Q23.5 16 20.5 20.5 M24.5 8 Q30 16 24.5 24"/></svg><small>Son : oui</small></button><span class="tip">Clic droit : action suivante. Entrée ou clic : fermer une bulle.</span></div>
 </div>
 <script>
@@ -541,8 +537,8 @@ function trackDeath(ty){return[act(()=>{checkpoint=snap()}),"Vous enjambez le mu
   act(()=>die("Une monoplace lancée à 310 km/h vous a transformée en décalcomanie. Drapeau rouge. Votre carrière s'arrête ici, au bord de la piste.\nConseil : la piste, c'est pour les voitures."))]}
 
 const SCENES={
-// ---------------- Chapitre 1 : l'école ----------------
-atelier:{walk:[10,148,300,47],desc:"L'atelier de l'équipe TRT, au sous-sol de l'école d'ingénieurs. Odeur de soudure, de pizza froide et d'ambition.",
+// ---------------- Chapitre 1 : l'UTT ----------------
+atelier:{walk:[10,148,300,47],desc:"L'atelier de l'équipe TRT, au sous-sol de l'UTT. Odeur de soudure, de pizza froide et d'ambition.",
   
   hs:[
     {p:'window',x:16,y:38,w:52,h:26,name:'soupirail',syn:['fenetre','soupirail'],look:"Un soupirail. On y voit passer les chaussures des étudiants en retard."},
@@ -880,7 +876,7 @@ grille:{walk:[10,150,300,45],desc:"La grille de départ de la finale. 38 °C, 12
       talk:()=>!S.F.cool?"Rico : Melwane, la température d'eau monte ! On va cuire avant même le départ !":
         quiz("Les commissaires évacuent la grille. Un dernier mot pour Rico ?",[["« Respire. Tu es le meilleur, et la voiture aussi. »",null],["« Si tu gagnes, tu choisis la musique du camion toute l'année. »",null],["« Ne casse pas MA voiture. »",null]],["Rico lève le pouce. Vous filez au muret.",act(()=>skill('start')),"Les cinq feux rouges s'allument… et s'éteignent ! C'est parti pour 58 tours !",exitTo('muretf',160,170)])},
     {actor:A('marco',250,152,-1),name:'Marco',syn:['marco','mecanicien','homme'],look:"Marco, avec la couverture chauffante sur l'épaule.",talk:"Marco : Pression des pneus parfaite. Le reste, c'est toi et Rico."},
-    {actor:A('hugo',40,160,1),name:'Hugo',syn:['hugo','trt','homme'],look:"Hugo ! Votre ancien coéquipier de TRT, en tee-shirt de l'école.",talk:"Hugo : Melwane ! Je suis venu avec toute l'équipe TRT, on est en tribune. Les étudiants ont fait une banderole avec ta tête dessus !"}
+    {actor:A('hugo',40,160,1),name:'Hugo',syn:['hugo','trt','homme'],look:"Hugo ! Votre ancien coéquipier de TRT, en tee-shirt de l'UTT.",talk:"Hugo : Melwane ! Je suis venu avec toute l'équipe TRT, on est en tribune. Les étudiants ont fait une banderole avec ta tête dessus !"}
   ]},
 muretf:{walk:[10,146,300,49],cars:{y:70,s:.22},desc:"Le muret, tour 50 sur 58. Rico est deuxième, à 4 secondes de la Vortex. Et soudain, des drapeaux jaunes partout : voiture de sécurité !",
   
@@ -991,11 +987,11 @@ function finalCall(){if(S.F.final)return"C'est fait.";if(!has('casque'))return"I
     [act(()=>skill('final')),"Rico : Je rentre !","Arrêt en 1,9 seconde. Rico ressort troisième, avec des pneus tout neufs…","Tour 56 : il dépasse la voiture verte. Tour 57 : il se colle à la Vortex.","Dernier tour, dernier virage : Rico plonge à l'intérieur… ET PASSE !","Gianni : CHAMPIONS ! CHAMPIONS DU MONDE ! Melwane, tu l'as fait !",exitTo('podiumf',30,186,100,186)])}
 
 // ================= Chapitres =================
-const HELP="Choisissez une action en bas (clic droit pour passer à la suivante), puis cliquez dans le décor. Pour utiliser un objet, cliquez-le dans l'inventaire, puis sur sa cible.\nVous pouvez aussi taper vos ordres : « regarder voiture », « parler à Hugo », « donner plan à Garnier ».\nBloquée ? Le bouton Aide, sous l'écran, vous dit quoi faire.";
+const HELP="Choisissez une action en bas (clic droit pour passer à la suivante), puis cliquez dans le décor. Pour utiliser un objet, cliquez-le dans l'inventaire, puis sur sa cible.\nBloquée ? Le bouton Aide, sous l'écran, vous dit quoi faire.";
 const CH={
  1:{t:"L'équipe TRT",g:"Responsable technique, TRT",start:['atelier',150,176],items:[],
-   story:"Melwane est élève ingénieure et responsable technique de TRT, l'équipe Formula Student de son école. Son rêve : devenir ingénieure en Formule 1.\nPremière étape : boucler le dossier technique de la TRT-04 avant minuit.",
-   intro:["École d'ingénieurs, 18 h. Vous êtes Melwane, responsable technique de l'équipe Formula Student TRT.","Votre rêve : devenir ingénieure en Formule 1. Mais d'abord, il y a le dossier de conception à rendre ce soir. Et Hugo a l'air paniqué.",HELP],
+   story:"Melwane est élève ingénieure et responsable technique de TRT, l'équipe Formula Student de l'UTT. Son rêve : devenir ingénieure en Formule 1.\nPremière étape : boucler le dossier technique de la TRT-04 avant minuit.",
+   intro:["UTT, 18 h. Vous êtes Melwane, responsable technique de l'équipe Formula Student TRT.","Votre rêve : devenir ingénieure en Formule 1. Mais d'abord, il y a le dossier de conception à rendre ce soir. Et Hugo a l'air paniqué.",HELP],
    goals:[['m1',"Parlez à Hugo, dans l'atelier : il a quelque chose d'urgent à vous dire."],['plan',"Le plan du châssis est punaisé au mur de l'atelier. Prenez-le."],['allen',"Fouillez la servante rouge de l'atelier : un outil pourrait servir au labo."],['fan',"Au labo aéro (porte du couloir), réparez la soufflerie : cliquez la clé Allen dans l'inventaire, puis la soufflerie."],['rapport',"Parlez à Inès, au labo aéro, et répondez à sa question sur le diffuseur."],['freins',"En salle info, montrez le plan du châssis au professeur Garnier : cliquez le plan, puis Garnier."],['ramette',"L'imprimante de la salle info n'a plus de papier. Une ramette attend sur le chariot du couloir."],['paper',"Mettez la ramette dans l'imprimante de la salle info."],['dossier',"Avec les trois documents en poche, utilisez l'imprimante de la salle info."],['ch1',"Apportez le dossier de conception à Hugo, dans l'atelier."]]},
  2:{t:"La compétition",g:"Responsable technique, TRT",start:['tente',150,172],items:[],
    story:"Trois mois plus tard, l'équipe TRT débarque sur le circuit de Valmonte pour la compétition Formula Student. Soixante écoles, une seule gagnante.",
@@ -1190,7 +1186,7 @@ function parse(raw){
   if(hs)return v==='walk'&&!hs.walk&&!hs.exit?run([walk(...atOf(hs))]):interact(v,hs);
   if(v==='look'&&w.length===1)return run(sc.desc);
   run("Vous ne voyez rien de tel ici.")}
-$('cmd').addEventListener('submit',e=>{e.preventDefault();const t=$('cmdin').value;$('cmdin').value='';if(blocked())return;if(msgOpen){closeMsg();return}if(cut)return;ac();parse(t)});
+$('cmd')&&$('cmd').addEventListener('submit',e=>{e.preventDefault();const t=$('cmdin').value;$('cmdin').value='';if(blocked())return;if(msgOpen){closeMsg();return}if(cut)return;ac();parse(t)});
 
 // ---------- Boutons ----------
 function showHelp(){if(blocked()){return}const c=CH[S.ch];const gl=c.goals.find(x=>!S.F[x[0]]);
