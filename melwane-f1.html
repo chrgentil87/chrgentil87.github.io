@@ -73,7 +73,12 @@ form.cmd input{flex:1;font:700 max(16px,clamp(16px,2vw,19px)) "Comic Neue",sans-
 .sys{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
 .sys .tip{color:#7a7066;font-size:15px;margin-left:auto;font-weight:400}
 .toast{position:absolute;left:50%;bottom:12px;transform:translateX(-50%) rotate(-2deg);background:var(--yellow);color:var(--ink);padding:3px 14px;border:3px solid var(--ink);line-height:1.2;font:400 clamp(16px,2.4vw,24px) Bangers,Impact,sans-serif;letter-spacing:.05em;z-index:5;pointer-events:none;box-shadow:3px 3px 0 var(--ink)}
-@media(max-width:600px){.sk{flex-wrap:wrap;width:100%}.sk .lb{flex:1 0 100%}#grade{flex:1 0 100%}.inv{margin-left:0;border-left:0;padding-left:0}.bub{max-width:72%;padding:6px 10px;border-width:2px}.bub.cap{max-width:92%}.sys .tip{display:none}}
+button.ib{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:62px;min-height:58px;padding:5px 8px 4px}
+button.ib svg{width:30px;height:30px;display:block;flex:none}
+button.ib small{font:700 10.5px/1.05 "Comic Neue","Comic Sans MS",sans-serif;letter-spacing:.01em;white-space:nowrap}
+button.help.ib{background:#fff;color:var(--ink)}
+button.help.ib small{color:var(--red)}
+@media(max-width:600px){button.ib{min-width:54px}.sk{flex-wrap:wrap;width:100%}.sk .lb{flex:1 0 100%}#grade{flex:1 0 100%}.inv{margin-left:0;border-left:0;padding-left:0}.bub{max-width:72%;padding:6px 10px;border-width:2px}.bub.cap{max-width:92%}.sys .tip{display:none}}
 @media(prefers-reduced-motion:reduce){.gauge i{transition:none}.bub{animation:none}}
 </style>
 </head>
@@ -111,7 +116,7 @@ form.cmd input{flex:1;font:700 max(16px,clamp(16px,2vw,19px)) "Comic Neue",sans-
     <div class="inv" id="inv"><span class="lbl">Inventaire</span></div>
   </div>
   <form class="cmd" id="cmd" autocomplete="off"><span>&gt;</span><input id="cmdin" placeholder="Tapez une commande : regarder voiture, parler à Hugo…" aria-label="Commande texte"></form>
-  <div class="sys"><button id="help" class="help" type="button">Aide</button><button id="save" type="button">Sauvegarder</button><button id="load" type="button">Charger</button><button id="snd" type="button">Son : oui</button><span class="tip">Clic droit : action suivante. Entrée ou clic : fermer une bulle.</span></div>
+  <div class="sys"><button id="help" class="help ib" type="button" aria-label="Aide" title="Aide"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="#1c1a22" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><circle cx="16" cy="16" r="12.6" fill="#ffd23f"/><path d="M11.6 12.4 Q11.6 7.6 16 7.6 Q20.4 7.6 20.4 11.8 Q20.4 15 16.6 16.4 V19.4" stroke-width="2.8"/><circle cx="16.6" cy="23.8" r="1.8" fill="#1c1a22" stroke="none"/></svg><small>Aide</small></button><button id="save" class="ib" type="button" aria-label="Sauvegarder" title="Sauvegarder"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="#1c1a22" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M4.5 4.5 H23 L27.5 9 V27.5 H4.5 Z" fill="#4f86d9"/><rect x="9.5" y="4.5" width="12" height="8.5" fill="#e8ecf2"/><rect x="17.6" y="6.2" width="2.4" height="5" fill="#1c1a22" stroke="none"/><rect x="8.5" y="17" width="15" height="10.5" fill="#fff"/><path d="M11 20.5 H21 M11 24 H18" stroke-width="1.6"/></svg><small>Sauvegarder</small></button><button id="load" class="ib" type="button" aria-label="Charger" title="Charger"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="#1c1a22" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 26 V8.5 Q3 5.5 6 5.5 H12 L14.5 8.5 H24.5 Q27.5 8.5 27.5 11.5 V14" fill="#c48a3a"/><path d="M8.5 14 H30 L25 27 H3 Z" fill="#f6c933"/></svg><small>Charger</small></button><button id="snd" class="ib" type="button" aria-label="Son" title="Son"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="#1c1a22" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3.5 12 H9 L16 6 V26 L9 20 H3.5 Z" fill="#fff"/><path d="M20.5 11.5 Q23.5 16 20.5 20.5 M24.5 8 Q30 16 24.5 24"/></svg><small>Son : oui</small></button><span class="tip">Clic droit : action suivante. Entrée ou clic : fermer une bulle.</span></div>
 </div>
 <script>
 {
@@ -189,7 +194,7 @@ function person(g,x,y,o,t,face){
   const top=C(o.vest||o.shirt),pc=C(o.pants),sl=o.coat?'#f4f4f2':top,shoe=o.shoes!=null?C(o.shoes):'#26242a';
   const walking=!!o.walking,ph=o.ph||0,sw=walking?Math.sin(ph):0,bob=walking?Math.abs(Math.sin(ph))*.5:Math.sin(t/30+x)*.12;
   soft(g,x,y,7.6,2,.38);
-  g.save();g.translate(x,y);if(face<0)g.scale(-1,1);g.scale(1.15,1.15);
+  g.save();g.translate(x,y);if(face<0)g.scale(-1,1);g.scale(1.15,1.15);if(o.kid)g.scale(.74,.74);
   const hip=-15-bob,shY=hip-11.5,hy=shY-5.3,hx=.6;
   const arms=o.pose==='cheer'?[2.7+Math.sin(t/6)*.15,-2.7-Math.sin(t/6)*.15]:o.pose==='wave'?[.15,-2.5+Math.sin(t/5)*.3]:o.pose==='type'?[.2,-1.2+Math.sin(t/3)*.07]:[-sw*.5+.06,sw*.5-.04];
   limb(g,-.6,shY+1.4,arms[0],10.4,2.5,1.9,sh(sl,-.2));{const h=tip(-.6,shY+1.4,arms[0],10.4);ell(g,h[0],h[1],1.05,1.1,skd,.35)}
@@ -205,7 +210,8 @@ function person(g,x,y,o,t,face){
   halftone(g,-5,shY-1,2.6,14,.14);g.restore();
   if(!o.tie&&!o.coat)poly(g,[[-.4,shY-.7],[1.7,shY-.7],[2,shY+1.6],[.6,shY+.6],[-.7,shY+1.5]],sh(top,.12),.3);
   if(o.coat){g.beginPath();g.moveTo(-1.2,shY-.5);g.quadraticCurveTo(-4.4,shY-.5,-4.2,shY+2.5);g.lineTo(-4,hip+5.5);g.lineTo(4.3,hip+5.5);g.lineTo(4.2,shY+2.5);g.quadraticCurveTo(4.4,shY-.5,1.4,shY-.5);g.closePath();fillInk(g,lg(g,-4,0,4.5,0,[[0,'#cfd2d6'],[1,'#ffffff']]),.45);line(g,2.3,shY+.5,1.8,hip+5.3,'rgba(0,0,0,.35)',.3);poly(g,[[.2,shY-.5],[2.3,shY-.5],[1.3,shY+3]],C(o.shirt),.3)}
-  g.save();g.translate(hx,hy+3.4);g.scale(1.28,1.28);g.translate(-hx,-hy-3.4);
+  if(o.apron){poly(g,[[-3.3,shY+3.2],[3.7,shY+3.2],[4.3,hip+7.5],[-3.9,hip+7.5]],C(o.apron),.4);line(g,-2.6,shY+3.2,-.6,shY-.4,INK,.35);line(g,3,shY+3.2,1.6,shY-.4,INK,.35);R(g,-3.5,hip-1,7.6,.9,sh(o.apron,-.25))}
+  g.save();g.translate(hx,hy+3.4);{const q=o.kid?1.42:1.28;g.scale(q,q)}g.translate(-hx,-hy-3.4);
   if(o.long){g.beginPath();g.moveTo(hx-1,hy-3.6);g.quadraticCurveTo(hx-5.2,hy-3,hx-4.7,hy+3);g.quadraticCurveTo(hx-5.6,hy+7.2,hx-4.1,hy+10.8);g.quadraticCurveTo(hx-2.4,hy+11.9,hx-1.1,hy+10.2);g.quadraticCurveTo(hx-.3,hy+6,hx+.6,hy+3);g.closePath();fillInk(g,lg(g,hx-5,0,hx+1,0,[[0,sh(hr,-.28)],[1,sh(hr,.1)]]),.45);
     for(let k=0;k<3;k++){g.beginPath();g.moveTo(hx-3.5+k*.9,hy+1);g.quadraticCurveTo(hx-4.3+k*.9,hy+5.4,hx-3.1+k*.8,hy+9.4);stroke(g,.28,sh(hr,.35))}}
   if(o.pony){g.beginPath();g.moveTo(hx-2.6,hy-2.4);g.quadraticCurveTo(hx-6.6,hy-1,hx-5.8,hy+5.2);g.quadraticCurveTo(hx-4.7,hy+1.6,hx-2.2,hy-.6);g.closePath();fillInk(g,hr,.4)}
@@ -235,7 +241,7 @@ function person(g,x,y,o,t,face){
   g.restore();
   limb(g,.8,shY+1.4,arms[1],10.4,2.5,1.9,sl);{const h=tip(.8,shY+1.4,arms[1],10.4);ell(g,h[0],h[1],1.05,1.1,sk,.35)}
   g.restore()}
-function flat(g,x,y){soft(g,x,y,10,2,.45);g.save();g.translate(x,y);g.beginPath();g.moveTo(-9,-.5);g.quadraticCurveTo(0,-3.6,9,-.5);g.lineTo(9,.6);g.lineTo(-9,.6);g.closePath();fillInk(g,'#c7282b',.4);ell(g,-6.4,-1.4,2.6,1.1,RED,.3);for(let i=0;i<3;i++){const a=tick/9+i*2.1;star(g,Math.cos(a)*7,-7+Math.sin(a)*1.8,1.3)}g.restore()}
+function flat(g,x,y){soft(g,x,y,10,2,.45);g.save();g.translate(x,y);g.beginPath();g.moveTo(-9,-.5);g.quadraticCurveTo(0,-3.6,9,-.5);g.lineTo(9,.6);g.lineTo(-9,.6);g.closePath();fillInk(g,C(hero.o.shirt??4),.4);ell(g,-6.4,-1.4,2.6,1.1,C(hero.o.hair??RED),.3);for(let i=0;i<3;i++){const a=tick/9+i*2.1;star(g,Math.cos(a)*7,-7+Math.sin(a)*1.8,1.3)}g.restore()}
 
 // ---------- Décors ----------
 const VP=[160,52];
@@ -1059,7 +1065,7 @@ addEventListener('resize',()=>{if(msgOpen)place()});
 function showMsg(t){msgOpen=true;fillBox(t);const h=document.createElement('span');h.className='hint';h.textContent='▼';$('msgbox').append(h);$('msg').hidden=false;place()}
 function showChoice(s){msgOpen=true;choiceOpen=true;fillBox(s.q);
   s.opts.forEach((o,i)=>{const b=document.createElement('button');b.type='button';b.className='opt';b.textContent=(i+1)+'. '+o[0];b.addEventListener('click',e=>{e.stopPropagation();pick(s,i)});$('msgbox').append(b)});$('msg').hidden=false;place()}
-function pick(s,i){const o=s.opts[i];s.res=o[1]===null?s.ok:[say(o[1]),quiz(s.q,s.opts,s.ok)];if(o[1]!==null)beep([[150,.15]]);choiceOpen=false;msgOpen=false;speaker=null;$('msg').hidden=true}
+function pick(s,i){const o=s.opts[i];s.res=s.menu?val(o[1]):o[1]===null?s.ok:[say(o[1]),quiz(s.q,s.opts,s.ok)];if(!s.menu&&o[1]!==null)beep([[150,.15]]);choiceOpen=false;msgOpen=false;speaker=null;$('msg').hidden=true}
 function closeMsg(){if(!msgOpen||choiceOpen)return;msgOpen=false;speaker=null;$('msg').hidden=true}
 function target(x,y,free){const w=SC().walk;if(!free){x=Math.max(w[0],Math.min(w[0]+w[2],x));y=Math.max(w[1],Math.min(w[1]+w[3],y))}hero.tx=x;hero.ty=y;hero.moving=true}
 
@@ -1153,7 +1159,8 @@ cv.addEventListener('pointerleave',()=>{lastXY=null;updHover()});
 $('msg').addEventListener('pointerdown',e=>{if(choiceOpen)return;e.preventDefault();closeMsg()});
 document.addEventListener('keydown',e=>{if(choiceOpen&&/^[1-9]$/.test(e.key)){const b=$('msgbox').querySelectorAll('.opt')[+e.key-1];if(b){e.preventDefault();b.click()}return}
   if(msgOpen&&(e.key==='Enter'||e.key==='Escape'||e.key===' ')){e.preventDefault();closeMsg()}});
-$('verbs').innerHTML=VERBS.map(v=>`<button type="button" data-v="${v[0]}">${v[1]}</button>`).join('');
+const VIC={"walk": "<svg viewBox=\"0 0 32 32\" aria-hidden=\"true\" fill=\"none\" stroke=\"#1c1a22\" stroke-width=\"2.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M4 21 V9.5 Q4 7 6.5 7 H12 L13 13.5 Q21 14.5 26 17 Q29 18.5 29 21.5 V24 H4 Z\" fill=\"#4f86d9\"/><path d=\"M4 24 H29\" stroke-width=\"3.2\"/><path d=\"M14.5 14.5 L13.5 18 M18.5 15.5 L17.5 19 M22.5 16.5 L21.5 19.5\"/></svg>", "look": "<svg viewBox=\"0 0 32 32\" aria-hidden=\"true\" fill=\"none\" stroke=\"#1c1a22\" stroke-width=\"2.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M2.5 16 Q16 3 29.5 16 Q16 29 2.5 16Z\" fill=\"#fff\"/><circle cx=\"16\" cy=\"16\" r=\"5.6\" fill=\"#2a9aa3\"/><circle cx=\"16\" cy=\"16\" r=\"2.3\" fill=\"#1c1a22\"/><circle cx=\"17.7\" cy=\"14.3\" r=\"1.1\" fill=\"#fff\" stroke=\"none\"/></svg>", "take": "<svg viewBox=\"0 0 32 32\" aria-hidden=\"true\" fill=\"none\" stroke=\"#1c1a22\" stroke-width=\"2.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M9.5 29 L6.5 18 Q5.8 14.8 8.6 14.8 L10.4 18.5 V6.5 Q10.4 4.5 12.3 4.5 Q14.2 4.5 14.2 6.5 V14 V4.8 Q14.2 2.8 16.1 2.8 Q18 2.8 18 4.8 V14 V6.2 Q18 4.3 19.9 4.3 Q21.8 4.3 21.8 6.2 V15 V9.6 Q21.8 7.8 23.7 7.8 Q25.6 7.8 25.6 9.7 V19.5 Q25.6 26.5 21 29 Z\" fill=\"#ffd9bd\"/></svg>", "use": "<svg viewBox=\"0 0 32 32\" aria-hidden=\"true\" fill=\"none\" stroke=\"#1c1a22\" stroke-width=\"2.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><g transform=\"translate(16 16)\" fill=\"#f6c933\"><rect x=\"-3\" y=\"-14.5\" width=\"6\" height=\"7\" rx=\"1\" transform=\"rotate(0)\"/><rect x=\"-3\" y=\"-14.5\" width=\"6\" height=\"7\" rx=\"1\" transform=\"rotate(45)\"/><rect x=\"-3\" y=\"-14.5\" width=\"6\" height=\"7\" rx=\"1\" transform=\"rotate(90)\"/><rect x=\"-3\" y=\"-14.5\" width=\"6\" height=\"7\" rx=\"1\" transform=\"rotate(135)\"/><rect x=\"-3\" y=\"-14.5\" width=\"6\" height=\"7\" rx=\"1\" transform=\"rotate(180)\"/><rect x=\"-3\" y=\"-14.5\" width=\"6\" height=\"7\" rx=\"1\" transform=\"rotate(225)\"/><rect x=\"-3\" y=\"-14.5\" width=\"6\" height=\"7\" rx=\"1\" transform=\"rotate(270)\"/><rect x=\"-3\" y=\"-14.5\" width=\"6\" height=\"7\" rx=\"1\" transform=\"rotate(315)\"/><circle r=\"9.6\"/><circle r=\"3.6\" fill=\"#fff\"/></g></svg>", "talk": "<svg viewBox=\"0 0 32 32\" aria-hidden=\"true\" fill=\"none\" stroke=\"#1c1a22\" stroke-width=\"2.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M3.5 6.5 Q3.5 3.5 6.5 3.5 H25.5 Q28.5 3.5 28.5 6.5 V18 Q28.5 21 25.5 21 H14 L7.5 28 L9 21 H6.5 Q3.5 21 3.5 18 Z\" fill=\"#fff\"/><circle cx=\"10.5\" cy=\"12.3\" r=\"1.6\" fill=\"#1c1a22\" stroke=\"none\"/><circle cx=\"16\" cy=\"12.3\" r=\"1.6\" fill=\"#1c1a22\" stroke=\"none\"/><circle cx=\"21.5\" cy=\"12.3\" r=\"1.6\" fill=\"#1c1a22\" stroke=\"none\"/></svg>", "son": "<svg viewBox=\"0 0 32 32\" aria-hidden=\"true\" fill=\"none\" stroke=\"#1c1a22\" stroke-width=\"2.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M3.5 12 H9 L16 6 V26 L9 20 H3.5 Z\" fill=\"#fff\"/><path d=\"M20.5 11.5 Q23.5 16 20.5 20.5 M24.5 8 Q30 16 24.5 24\"/></svg>", "muet": "<svg viewBox=\"0 0 32 32\" aria-hidden=\"true\" fill=\"none\" stroke=\"#1c1a22\" stroke-width=\"2.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M3.5 12 H9 L16 6 V26 L9 20 H3.5 Z\" fill=\"#fff\"/><path d=\"M20.5 12 L28.5 20 M28.5 12 L20.5 20\" stroke=\"#d4292c\" stroke-width=\"2.8\"/></svg>"};
+$('verbs').innerHTML=VERBS.map(v=>`<button type="button" class="ib" data-v="${v[0]}" aria-label="${v[1]}" title="${v[1]}">${VIC[v[0]]}<small>${v[1]}</small></button>`).join('');
 $('verbs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setVerb(b.dataset.v)});
 function drawInv(){const box=$('inv');box.querySelectorAll('button').forEach(b=>b.remove());
   for(const i of S.inv){const b=document.createElement('button');b.type='button';b.dataset.i=i;b.title=ITEMS[i].name;b.setAttribute('aria-label',ITEMS[i].name);
@@ -1162,8 +1169,8 @@ function drawInv(){const box=$('inv');box.querySelectorAll('button').forEach(b=>
   setVerb(verb,S.inv.includes(item)?item:null)}
 
 // ---------- Analyseur de commandes ----------
-const VMAP={look:['regarder','voir','examiner','observer','lire','inspecter','r','l','regarde','examine'],take:['prendre','ramasser','attraper','recuperer','fouiller','voler','prends','fouille','decrocher'],
-  talk:['parler','discuter','demander','interroger','dire','saluer','parle','bonjour'],use:['utiliser','ouvrir','donner','mettre','installer','poser','enjamber','traverser','boire','appeler','badger','montrer','actionner','utilise','donne','ouvre','installe','pousser','escalader','brancher','reparer','imprimer','presenter','regler'],
+const VMAP={look:['regarder','voir','examiner','observer','lire','inspecter','r','l','regarde','examine'],take:['prendre','ramasser','attraper','recuperer','fouiller','voler','prends','fouille','decrocher','retirer','enlever'],
+  talk:['parler','discuter','demander','interroger','dire','saluer','parle','bonjour','commander'],use:['utiliser','ouvrir','donner','mettre','installer','poser','enjamber','traverser','boire','appeler','badger','montrer','actionner','utilise','donne','ouvre','installe','pousser','escalader','brancher','reparer','imprimer','presenter','regler','envoyer','ecrire','rediger','redemarrer','repondre','allumer','couper','inserer','trinquer','jouer','conduire','demarrer','mesurer','remettre','reparer','rearmer'],
   walk:['aller','marcher','sortir','entrer','va','vas','avancer','partir']};
 function parse(raw){
   const n=raw.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();if(!n)return;
@@ -1197,7 +1204,7 @@ $('chapgo').addEventListener('click',()=>startChapter(+$('chap').dataset.n));
 $('again').addEventListener('click',()=>{S=fresh();updBar();showChapter(1);$('end').hidden=true});
 $('restore').addEventListener('click',()=>{const c=JSON.parse(checkpoint);S=c.S;outfit();go(S.scene,c.x,c.y,null,null,true);drawInv();updBar();$('dead').hidden=true;Q=[];cut=false});
 $('restartch').addEventListener('click',()=>{const c=JSON.parse(chapSnap);S=c.S;outfit();go(S.scene,c.x,c.y);drawInv();updBar();$('dead').hidden=true;Q=[];cut=false;run(CH[S.ch].intro)});
-$('snd').addEventListener('click',()=>{soundOn=!soundOn;$('snd').textContent='Son : '+(soundOn?'oui':'non')});
+$('snd').addEventListener('click',()=>{soundOn=!soundOn;$('snd').innerHTML=VIC[soundOn?'son':'muet']+'<small>Son : '+(soundOn?'oui':'non')+'</small>'});
 S=fresh();S.scene='pitlane';S.ch=0;refreshResume();drawInv();updBar();loop();
 if(document.fonts)Promise.all(['600 20px Oswald','700 20px Oswald','400 20px Bangers','700 16px "Comic Neue"'].map(f=>document.fonts.load(f).catch(()=>0))).then(()=>{for(const k in cache)delete cache[k];drawInv()});
 window.__melwane={get S(){return S},get busy(){return Q.length>0||hero.moving}};
